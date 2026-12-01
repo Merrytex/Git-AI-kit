@@ -1,0 +1,16 @@
+{
+  "name": "ai-kit",
+  "owner": {
+    "name": "TexCloud"
+  },
+  "metadata": {
+    "description": "研发部共用的规则、Skill 和提示词"
+  },
+  "plugins": [
+    {
+      "name": "ai-kit",
+      "source": ".",
+      "description": "研发部共用的规则、Skill 和提示词"
+    }
+  ]
+}
