@@ -30,11 +30,23 @@ ai-kit/
 - 输入 `@new-page`，作为上下文附上
 - `description` 写清使用时机时，Agent 也可能自己加载
 
+## 项目稳定性审查
+
+安装或刷新 AI Kit 后，打开要审查的业务项目，在 Cursor 新对话中输入：
+
+- `/stability-review`：从项目核心链路开始，找出发布前必须修复的 Bug、待验证风险和可选优化。
+- `/stability-review 只检查当前工作区的改动，重点看异常处理和兼容性`：检查提交前的回归风险。
+- `/stability-review 检查订单模块，重点看并发提交、超时重试和数据一致性`：沿指定业务链路检查。
+
+[审查提示词全文](skills/stability-review/SKILL.md) 仅在手动调用时加载。它只报告问题，不改代码。每个已确认缺陷都应包含代码位置、触发条件、实际影响、最小修复方案和回归断言。
+
 ## 导入到 Cursor
 
 需要 Teams 或 Enterprise。管理员打开 Dashboard → Plugins & MCPs → Team Marketplaces → Import from a repository，贴本仓库地址。插件安装方式选 Required，并打开 Auto Refresh。
 
 同事在 Customize → Rules 和 Customize → Skills 里查看。改 `.tsx`、`.jsx`、`.vue`、`.css` 时，`site-style` 会挂上。新建页面时输入 `/new-page`。
+
+仅连接 GitHub 不会安装技能。未使用团队插件时，也可以从仓库下载 `skills/stability-review/` 目录，放到个人的 `~/.cursor/skills/stability-review/` 下，确保其中直接包含 `SKILL.md`。已有同名技能时先核对，避免覆盖本地修改。
 
 ## 继续加内容
 
