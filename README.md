@@ -30,6 +30,20 @@ ai-kit/
 - 输入 `@new-page`，作为上下文附上
 - `description` 写清使用时机时，Agent 也可能自己加载
 
+## 在阿里云轻量服务器初始化后端
+
+安装或刷新 AI Kit，用 Cursor Remote SSH 连接目标测试机，在聊天里输入：
+
+- `/init-project`：先检查环境，再确认项目名、Gitea 仓库和要执行的操作。
+- `/init-project 资产管理，项目名 asset，仓库 TexCloud/ops，只生成脚手架，不推送部署`
+- `/init-project 资产管理，项目名 asset，仓库 TexCloud/ops，部署到当前测试机，入口 https://example.com`
+
+[init-project](skills/init-project/SKILL.md) 仅手动调用。默认一仓多应用，每个项目独立分支，生成 FastAPI、PostgreSQL、Redis、Alembic 和 Docker Compose 配置。无需准备前端、OSS 或域名即可在服务器内验收。使用已有项目时先识别并拉取对应分支，不覆盖重建。Gitea 授权、主机变更和公网开放按需确认。
+
+手动安装时复制整个 `skills/init-project/`（包括 `starter/.gitignore`），不能只复制 `SKILL.md`。技能不携带共享密钥或业务账号。
+
+维护者在 `ai-kit` 根目录运行 `python3 -B skills/init-project/tests/test_project.py` 检查技能文件、生成和 Git 同步。加环境变量 `RUN_DOCKER_TEST=1` 会用临时 Git 远端和独立容器实测部署、依赖故障、更新和回滚，结束后清理测试项目。
+
 ## 项目稳定性审查
 
 安装或刷新 AI Kit 后，打开要审查的业务项目，在 Cursor 新对话中输入：
