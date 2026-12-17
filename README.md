@@ -48,7 +48,7 @@ ai-kit/
 
 仅连接 GitHub 不会安装技能。未使用团队插件时，也可以从仓库下载 `skills/stability-review/` 目录，放到个人的 `~/.cursor/skills/stability-review/` 下，确保其中直接包含 `SKILL.md`。已有同名技能时先核对，避免覆盖本地修改。
 
-在cursor中可以直接使用
+测试连通性
 
 ## 继续加内容
 
