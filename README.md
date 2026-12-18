@@ -39,7 +39,7 @@ ai-kit/
 - `/init-project 资产管理，项目名 asset，仓库 TexCloud/ops，部署到当前服务器，给我访问网址`
 - `/init-project 项目名 asset，使用 @已有项目，部署到当前服务器，入口 asset.example.com`
 
-[init-project](skills/init-project/SKILL.md) 仅手动调用。新项目可生成 FastAPI、PostgreSQL、Redis、Alembic 和 Docker Compose；现有项目沿用其代码和技术栈，不覆盖重建。默认部署时启动应用后通过 Nginx 发布，使用域名或已确认的公网 IPv4 自动签发和续期 HTTPS 证书，并在外部验收后给出网址。也可明确要求仅内网部署。只有后端时给健康接口，不提供不存在的前端网址。详见 [Nginx 与 HTTPS 流程](skills/init-project/gateway.md)。
+[init-project](skills/init-project/SKILL.md) 仅手动调用。新项目可生成 FastAPI、PostgreSQL、Redis、Alembic 和 Docker Compose；[导入现有应用](skills/init-project/source-import.md) 时沿用技术栈，默认只导入代码，不恢复归档里的旧数据。默认部署时由 [Nginx 与 HTTPS 流程](skills/init-project/gateway.md) 签发、续期证书并验收公网网址；仍可明确要求仅内网。只部署后端时给健康接口，有登录页面时同时说明首次账号和取密方式。
 
 手动安装或更新时同步整个 `skills/init-project/`（包括 `starter/.gitignore` 和 `scripts/`），不能只复制 `SKILL.md`。技能不携带共享密钥或业务账号。
 

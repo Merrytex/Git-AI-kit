@@ -1,5 +1,7 @@
 # 后端开发约定
 
+以下是团队脚手架和全新模块的约定，不是现有应用接入的迁移要求。导入项目沿用实际框架、认证和存储，按 [导入现有应用](source-import.md) 适配部署和验收。
+
 - 一仓多应用，`main` 管公共骨架 `apps/_template/`，业务分支 `project/<项目名>` 只改 `apps/<项目名>/`。模板不能放业务数据、示例账户或部门配置。项目名是目录、路由、资源隔离的唯一标识，发布后不要直接改名。
 - 后端 Python 3.11+（模板用 3.12）、FastAPI、Pydantic v2、SQLAlchemy 2.x 异步 ORM + asyncpg、PostgreSQL、Redis、Alembic。后续扩展走 `backend/app/api/v1` → `services` → `repositories`；模型放 `models/`，输入输出放 `schemas/`，连接与配置放 `core/`。路由不直接拼 SQL。新增模块参考健康接口的调用链，不复制演示业务。
 - 内部 `/api/v1/`，对外 `/<项目名>/api/v1/`。成功 `{"code":0,"message":"success","data":...}`，失败 `{"code":非零,"message":"可公开原因","data":null}`，同时返回正确的 HTTP 状态。健康检查执行数据库版本查询和 Redis PING，不能返回连接串、堆栈或机器信息。

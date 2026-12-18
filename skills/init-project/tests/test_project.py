@@ -11,6 +11,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 from urllib.error import HTTPError
+from urllib.parse import urlsplit
 
 SKILL = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(SKILL / "starter/scripts"))
@@ -20,13 +21,16 @@ import project
 class SkillTest(unittest.TestCase):
     def test_manual_skill_and_resources(self):
         document = (SKILL / "SKILL.md").read_text()
-        _, header, body = document.split("---\n", 2)
+        _, header, _ = document.split("---\n", 2)
         self.assertIn("name: " + SKILL.name + "\n", header)
         self.assertIn("disable-model-invocation: true\n", header)
         self.assertIn("/init-project", header)
         self.assertLess(len(document.splitlines()), 500)
-        for link in re.findall(r"\]\(([^)]+)\)", body):
-            self.assertTrue((SKILL / link).is_file(), link)
+        for guide in SKILL.glob("*.md"):
+            for link in re.findall(r"\]\(([^)]+)\)", guide.read_text()):
+                target = urlsplit(link)
+                if not target.scheme and not target.netloc and target.path:
+                    self.assertTrue((guide.parent / target.path).is_file(), (guide.name, link))
         self.assertTrue((SKILL / "starter/.gitignore").is_file())
 
 
