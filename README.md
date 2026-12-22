@@ -55,6 +55,20 @@ ai-kit/
 
 [审查提示词全文](skills/stability-review/SKILL.md) 仅在手动调用时加载。它只报告问题，不改代码。每个已确认缺陷都应包含代码位置、触发条件、实际影响、最小修复方案和回归断言。
 
+## 在 Linux 服务器部署 Mihomo 仅 Google 代理
+
+安装或刷新 AI Kit，用 Cursor / Antigravity Remote-SSH 连接目标 Ubuntu / Debian（`x86_64`）服务器，在聊天里输入：
+
+- `/mihomo-google-proxy`：先执行只读预检，再确认节点来源与操作模式。
+- `/mihomo-google-proxy 使用 /tmp/clash.yml 部署`：导入已有 Clash 配置中的节点，完成内核 SHA256 校验安装、回环监听加固、SSH 代理环境注入与 4 项分流验收。
+- `/mihomo-google-proxy 放行 github.com openai.com`：在 `MATCH,DIRECT` 前安全追加放行域名并重启生效。
+- `/mihomo-google-proxy 验收`：检查 `127.0.0.1` 监听、Google/Antigravity 接口代理响应与非 Google 直连 IP。
+- `/mihomo-google-proxy 卸载`：停止服务并完整清理配置、快捷命令与 `/etc/environment` 代理变量。
+
+[mihomo-google-proxy](skills/mihomo-google-proxy/SKILL.md) 仅手动调用，不携带任何节点密码或 UUID。手动安装或更新时需同步整个 `skills/mihomo-google-proxy/`（包含 `reference.md` 和 `scripts/`），不能只复制 `SKILL.md`。
+
+维护者在 `ai-kit` 根目录运行 `python3 -B -m unittest discover -s skills/mihomo-google-proxy/tests -v` 检查技能规范、配置渲染/安全审计与脚本逻辑。
+
 ## 导入到 Cursor
 
 需要 Teams 或 Enterprise。管理员打开 Dashboard → Plugins & MCPs → Team Marketplaces → Import from a repository，贴本仓库地址。插件安装方式选 Required，并打开 Auto Refresh。
