@@ -2,6 +2,42 @@
 
 研发部共用的 Cursor 规则、Skill 和提示词。规则和 Skill 随 Cursor 插件下发。`prompts/` 只给人复制，Cursor 不会自动加载。
 
+## 快速安装与一键自更新
+
+统一将本插件维护在本机 `~/.cursor/plugins/local/ai-kit/`。新同事首次复制一行命令安装，之后在聊天里直接发 `/update-ai-kit` 或说「更新一下 ai-kit」即可完成覆盖同步，无需手动卸载重装。
+
+### 首次安装（复制一行命令）
+
+**macOS（Terminal）：**
+
+```bash
+C="$HOME/.cache/ai-kit/repo"; ([ -d "$C/.git" ] && git -C "$C" fetch --prune origin && git -C "$C" checkout -B main origin/main && git -C "$C" reset --hard origin/main || (mkdir -p "$(dirname "$C")" && git clone --branch main git@git.texcloud.co:TexCloud/ai-kit.git "$C")) && S=$([ -f "$C/plugins/ai-kit/skills/update-ai-kit/scripts/update_ai_kit.py" ] && echo "$C/plugins/ai-kit" || echo "$C") && python3 -B "$S/skills/update-ai-kit/scripts/update_ai_kit.py" sync --skip-fetch
+```
+
+**Windows（PowerShell）：**
+
+```powershell
+$c="$env:USERPROFILE\.cache\ai-kit\repo"; if(Test-Path "$c\.git"){git -C $c fetch --prune origin; git -C $c checkout -B main origin/main; git -C $c reset --hard origin/main}else{New-Item -ItemType Directory -Force (Split-Path $c)|Out-Null; git clone --branch main git@git.texcloud.co:TexCloud/ai-kit.git $c}; $s=if(Test-Path "$c\plugins\ai-kit\skills\update-ai-kit\scripts\update_ai_kit.ps1"){"$c\plugins\ai-kit"}else{$c}; & powershell -NoProfile -ExecutionPolicy Bypass -File "$s\skills\update-ai-kit\scripts\update_ai_kit.ps1" sync -SkipFetch
+```
+
+> 如本机未配置 Gitea SSH 密钥，将上述命令中的 `git@git.texcloud.co:TexCloud/ai-kit.git` 替换为 `https://git.texcloud.co/TexCloud/ai-kit.git` 即可。
+
+### 日常自更新与后台自动更新
+
+装好之后，在本机桌面 Cursor 聊天里直接输入：
+
+- `/update-ai-kit` 或「更新一下 ai-kit」：自动从固定本地缓存 `~/.cache/ai-kit/repo` 执行 `git fetch` + `reset --hard`（上游强推也能平滑对齐），兼容根目录与 `plugins/ai-kit/` 结构，直接覆盖同步 `~/.cursor/plugins/local/ai-kit/`，并汇报版本/提交变化、技能与规则增改明细。
+- `/update-ai-kit 开启自动更新`：先同步一次，再自动配置本机定时任务（macOS `launchd` / Windows 计划任务），开机/登录及每 30 分钟后台静默同步；急着用新版时随时再发 `/update-ai-kit` 即可。
+- `/update-ai-kit 关闭自动更新`：移除本机后台定时任务，保留已安装插件。
+- `/update-ai-kit 状态`：只读查看当前版本、提交、已安装技能/规则、旧版缓存冲突与自动更新状态。
+
+[update-ai-kit](skills/update-ai-kit/SKILL.md) 内置两项自动保护：
+
+- **旧版冲突提醒**：若检测到残留旧的 Marketplace 缓存版 `ai-kit`（`~/.cursor/plugins/cache/*/ai-kit`）或 `~/.cursor/skills/` 下同名技能，会主动提醒去卸载旧版（只需清理一次）。
+- **Remote-SSH 防误操作**：连着远程 Linux 服务器（例如刚用完 `/init-project`）时会自动识别并中止，避免把插件误更新到服务器上。
+
+维护者在 `ai-kit` 根目录运行 `python3 -B -m unittest discover -s skills/update-ai-kit/tests -v` 检查自更新技能、同步、强推恢复、冲突检测、Remote-SSH 防护与定时任务配置逻辑。
+
 ## 目录
 
 ```text

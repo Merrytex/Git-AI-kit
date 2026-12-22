@@ -1,7 +1,7 @@
 {
   "name": "ai-kit",
   "description": "研发部共用的规则、Skill 和提示词",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "author": {
     "name": "TexCloud"
   },
