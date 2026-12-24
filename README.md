@@ -105,6 +105,21 @@ ai-kit/
 
 维护者在 `ai-kit` 根目录运行 `python3 -B -m unittest discover -s skills/mihomo-google-proxy/tests -v` 检查技能规范、配置渲染/安全审计与脚本逻辑。
 
+## 生成企业级技术架构与业务图表
+
+安装或刷新 AI Kit 后，在聊天里直接输入 `/tech-diagram` 或描述需求，按统一 SaaS 矢量风格（纯白画布 + 居中卡片 + 语义胶囊 + 正交折线）生成 6 类高频图表，默认输出离线单文件 HTML（支持浏览器一键导出纯 SVG / 2× 高清 PNG）：
+
+- `/tech-diagram 画一张 WMS 双轨系统架构图`：分层架构图（`architecture.html`），支持双轨隔离与层间总线胶囊。
+- `/tech-diagram 画一张采购到入库上架的跨系统泳道流程图`：跨职能泳道图（`swimlane.html`），虚线网格区分阶段与系统。
+- `/tech-diagram 画一张支付回调幂等时序图`：时序交互图（`sequence.html`），含分阶段色带、编号步骤与同步/异步消息。
+- `/tech-diagram 画一张订单全生命周期状态机图`：状态机图（`state-machine.html`），区分流转态、正常终态与异常隔离域。
+- `/tech-diagram 画一张双轨库存数据模型 ER 图`：数据模型 ER 图（`er-diagram.html`），分域展示表结构、`PK/FK/UK` 与 `1:N` 基数。
+- `/tech-diagram 画一张平台能力全景矩阵图`：功能全景能力矩阵图（`capability-matrix.html`），适配方案评审与汇报 PPT。
+
+详细 Design Tokens、连线配置协议与 6 套离线模板见 [tech-diagram](skills/tech-diagram/SKILL.md)、[reference.md](skills/tech-diagram/reference.md) 与 [效果图展示](skills/tech-diagram/showcase.md)。手动安装或更新时需同步整个 `skills/tech-diagram/`（包含 `templates/` 与 `assets/`）。
+
+维护者在 `ai-kit` 根目录运行 `python3 -B -m unittest discover -s skills/tech-diagram/tests -v` 检查技能规范、离线模板与连线引用完整性。
+
 ## 导入到 Cursor
 
 需要 Teams 或 Enterprise。管理员打开 Dashboard → Plugins & MCPs → Team Marketplaces → Import from a repository，贴本仓库地址。插件安装方式选 Required，并打开 Auto Refresh。

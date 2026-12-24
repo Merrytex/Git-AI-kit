@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>功能全景与能力矩阵图模板</title>
+  <style>
+    :root {
+      --font-sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", "Inter", "Segoe UI", sans-serif;
+      --bg-canvas: #FFFFFF;
+      --text-primary: #0F172A;
+      --text-secondary: #475569;
+      --text-muted: #64748B;
+      --border-default: #CBD5E1;
+
+      --slate-bg: #F8FAFC; --slate-head: #EEF2F7; --slate-border: #CBD5E1; --slate-title: #1E293B; --slate-badge: #334155;
+      --blue-bg: #F0F7FF;  --blue-head: #DBEAFE;  --blue-border: #93C5FD;  --blue-title: #1D4ED8;  --blue-badge: #2563EB;
+      --teal-bg: #ECFDF5;  --teal-head: #C6F6D5;  --teal-border: #6EE7B7;  --teal-title: #0F766E;  --teal-badge: #0F766E;
+      --green-bg: #F0FDF4; --green-border: #86EFAC; --green-badge: #15803D;
+      --amber-bg: #FFFBEB; --amber-head: #FEF3C7; --amber-border: #FCD34D; --amber-title: #B45309; --amber-badge: #B45309;
+      --red-badge: #B91C1C;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: #F1F5F9; font-family: var(--font-sans); color: var(--text-primary);
+      padding: 24px; display: flex; justify-content: center; -webkit-font-smoothing: antialiased;
+    }
+
+    .export-toolbar {
+      position: fixed; top: 16px; right: 20px; z-index: 100;
+      display: flex; gap: 8px; background: rgba(255, 255, 255, 0.94);
+      border: 1px solid #CBD5E1; border-radius: 10px; padding: 6px 8px;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.08); backdrop-filter: blur(8px);
+    }
+    .export-toolbar button {
+      appearance: none; border: 1px solid #CBD5E1; background: #FFFFFF; color: #1E293B;
+      font-family: var(--font-sans); font-size: 12px; font-weight: 600;
+      padding: 6px 12px; border-radius: 7px; cursor: pointer;
+    }
+    .export-toolbar button:hover { background: #F8FAFC; border-color: #94A3B8; }
+    .export-toolbar button.primary { background: #2563EB; border-color: #2563EB; color: #FFFFFF; }
+    .export-toolbar button.primary:hover { background: #1D4ED8; }
+
+    #diagram-canvas {
+      position: relative; width: 1380px; background: var(--bg-canvas);
+      border-radius: 12px; padding: 28px 32px 24px;
+      box-shadow: 0 8px 28px rgba(15, 23, 42, 0.06);
+    }
+
+    .diagram-header { text-align: center; margin-bottom: 18px; }
+    .diagram-title { font-size: 22px; font-weight: 700; color: var(--text-primary); letter-spacing: 0.02em; }
+    .diagram-subtitle { font-size: 12.5px; color: var(--text-muted); margin-top: 6px; }
+
+    .legend-bar {
+      display: flex; justify-content: center; gap: 18px; margin-bottom: 18px;
+      font-size: 11.5px; color: var(--text-secondary);
+    }
+    .legend-item { display: inline-flex; align-items: center; gap: 6px; }
+    .legend-dot { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+
+    .matrix-stack { display: flex; flex-direction: column; gap: 18px; }
+    .domain-cols-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; align-items: stretch; }
+
+    .panel {
+      border-radius: 14px; border: 1.5px solid var(--slate-border);
+      background: var(--slate-bg); overflow: hidden; display: flex; flex-direction: column;
+    }
+    .panel-header {
+      padding: 9px 16px; font-size: 13.5px; font-weight: 700; text-align: left;
+      background: var(--slate-head); color: var(--slate-title);
+      border-bottom: 1px solid rgba(15, 23, 42, 0.06);
+    }
+    .panel-body { padding: 14px 16px 16px; flex: 1; }
+
+    .panel.tone-teal { background: var(--teal-bg); border-color: var(--teal-border); }
+    .panel.tone-teal .panel-header { background: var(--teal-head); color: var(--teal-title); }
+    .panel.tone-blue { background: var(--blue-bg); border-color: var(--blue-border); }
+    .panel.tone-blue .panel-header { background: var(--blue-head); color: var(--blue-title); }
+    .panel.tone-amber { background: var(--amber-bg); border-color: var(--amber-border); }
+    .panel.tone-amber .panel-header { background: var(--amber-head); color: var(--amber-title); }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+    .grid-5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; }
+
+    .card {
+      background: #FFFFFF; border: 1px solid var(--border-default); border-radius: 9px;
+      padding: 11px 12px 10px; box-shadow: 0 2px 5px rgba(15, 23, 42, 0.04);
+      display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+      text-align: center; gap: 5px;
+    }
+    .card.highlight-green { background: var(--green-bg); border-color: var(--green-border); border-width: 1.5px; }
+
+    .card-content { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 3px; }
+    .card-title { font-size: 13px; font-weight: 700; color: var(--text-primary); }
+    .card-line { font-size: 11px; color: var(--text-secondary); line-height: 1.45; }
+    .card-badge {
+      width: 100%; min-height: 22px; margin-top: 4px; border-radius: 5px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 10.5px; font-weight: 600; color: #FFFFFF; background: var(--slate-badge);
+    }
+    .badge-slate { background: var(--slate-badge); }
+    .badge-blue  { background: var(--blue-badge); }
+    .badge-teal  { background: var(--teal-badge); }
+    .badge-green { background: var(--green-badge); }
+    .badge-amber { background: var(--amber-badge); }
+
+    .diagram-footer { margin-top: 14px; text-align: right; font-size: 11px; color: var(--text-muted); }
+
+    #connector-layer { display: none; }
+
+    body.export-mode { background: #FFFFFF; padding: 0; display: block; }
+    body.export-mode .export-toolbar { display: none !important; }
+    body.export-mode #diagram-canvas { box-shadow: none; border-radius: 0; }
+
+    @media print {
+      body { background: #FFFFFF; padding: 0; }
+      .export-toolbar { display: none !important; }
+      #diagram-canvas { box-shadow: none; border-radius: 0; }
+      * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="export-toolbar" data-export-ignore="true">
+    <button type="button" id="btn-export-svg">导出纯 SVG</button>
+    <button type="button" id="btn-export-png" class="primary">导出 PNG (2×)</button>
+    <button type="button" id="btn-print">打印 / PDF</button>
+  </div>
+
+  <div id="diagram-canvas">
+    <div class="diagram-header">
+      <div class="diagram-title">企业级研发与业务平台能力全景矩阵图（示例模板）</div>
+      <div class="diagram-subtitle">自上而下呈现触达渠道、三大核心业务域与共享技术底座 · 底部胶囊标识模块当前交付阶段</div>
+    </div>
+
+    <div class="legend-bar">
+      <span class="legend-item"><span class="legend-dot" style="background:#15803D;"></span><span class="legend-text">已上线稳定运行（V1）</span></span>
+      <span class="legend-item"><span class="legend-dot" style="background:#2563EB;"></span><span class="legend-text">本期重点建设（V2）</span></span>
+      <span class="legend-item"><span class="legend-dot" style="background:#B45309;"></span><span class="legend-text">下一阶段规划（V3）</span></span>
+      <span class="legend-item"><span class="legend-dot" style="background:#334155;"></span><span class="legend-text">共享基础能力</span></span>
+    </div>
+
+    <div class="matrix-stack">
+      <section class="panel tone-slate">
+        <div class="panel-header">多端接入与触达层（Channels &amp; Portals）</div>
+        <div class="panel-body">
+          <div class="grid-5">
+            <div class="card"><div class="card-content"><div class="card-title">运营管理后台</div><div class="card-line">PC Web · RBAC 多租户权限</div></div><div class="card-badge badge-green">已上线 V1</div></div>
+            <div class="card"><div class="card-content"><div class="card-title">手持机 PDA 应用</div><div class="card-line">扫码收发 · 上架找货</div></div><div class="card-badge badge-green">已上线 V1</div></div>
+            <div class="card"><div class="card-content"><div class="card-title">桌面扫描台客户端</div><div class="card-line">高频贴标 · 批量出入库</div></div><div class="card-badge badge-green">已上线 V1</div></div>
+            <div class="card"><div class="card-content"><div class="card-title">供应商协同门户</div><div class="card-line">PO 确认 · 预约送货对账</div></div><div class="card-badge badge-blue">本期重点 V2</div></div>
+            <div class="card"><div class="card-content"><div class="card-title">开放 API / Webhook</div><div class="card-line">Shopify · ERP 双向同步</div></div><div class="card-badge badge-green">已上线 V1</div></div>
+          </div>
+        </div>
+      </section>
+
+      <div class="domain-cols-3">
+        <section class="panel tone-teal">
+          <div class="panel-header">供应链与仓储域（Supply Chain）</div>
+          <div class="panel-body">
+            <div class="grid-2">
+              <div class="card"><div class="card-content"><div class="card-title">采购单多版本管理</div><div class="card-line">V1/V2 修订与收货进度</div></div><div class="card-badge badge-green">已上线 V1</div></div>
+              <div class="card"><div class="card-content"><div class="card-title">RFID 单品追踪</div><div class="card-line">全生命周期 EPC 状态机</div></div><div class="card-badge badge-green">已上线 V1</div></div>
+              <div class="card"><div class="card-content"><div class="card-title">非 RFID 批次库存</div><div class="card-line">FIFO 扣减与历史快照</div></div><div class="card-badge badge-blue">本期重点 V2</div></div>
+              <div class="card"><div class="card-content"><div class="card-title">智能补货预测</div><div class="card-line">基于销量与交期自动建议</div></div><div class="card-badge badge-amber">规划中 V3</div></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel tone-blue">
+          <div class="panel-header">履约与订单域（Fulfillment &amp; OMS）</div>
+          <div class="panel-body">
+            <div class="grid-2">
+              <div class="card"><div class="card-content"><div class="card-title">多平台订单汇聚</div><div class="card-line">幂等落库与库存预占</div></div><div class="card-badge badge-green">已上线 V1</div></div>
+              <div class="card"><div class="card-content"><div class="card-title">智能寻源与拆单</div><div class="card-line">就近海外仓路由匹配</div></div><div class="card-badge badge-blue">本期重点 V2</div></div>
+              <div class="card"><div class="card-content"><div class="card-title">逆向 RMA 质检</div><div class="card-line">退货良品回库与报废隔离</div></div><div class="card-badge badge-blue">本期重点 V2</div></div>
+              <div class="card"><div class="card-content"><div class="card-title">承运商比价打单</div><div class="card-line">UPS / FedEx 自动择优</div></div><div class="card-badge badge-amber">规划中 V3</div></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel tone-amber">
+          <div class="panel-header">财务对账与分析域（Finance &amp; BI）</div>
+          <div class="panel-body">
+            <div class="grid-2">
+              <div class="card highlight-green"><div class="card-content"><div class="card-title">12 列财务库龄报表</div><div class="card-line">按截止日回溯双轨合并</div></div><div class="card-badge badge-green">核心对账口径</div></div>
+              <div class="card"><div class="card-content"><div class="card-title">运营监控 Dashboard</div><div class="card-line">在途 / 在库 / 出库实时看</div></div><div class="card-badge badge-green">已上线 V1</div></div>
+              <div class="card"><div class="card-content"><div class="card-title">报废与损耗归因</div><div class="card-line">资产隔离与责任部门分摊</div></div><div class="card-badge badge-blue">本期重点 V2</div></div>
+              <div class="card"><div class="card-content"><div class="card-title">多币种成本核算</div><div class="card-line">批次加权移动平均单价</div></div><div class="card-badge badge-amber">规划中 V3</div></div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <section class="panel tone-slate">
+        <div class="panel-header">共享数据与技术底座层（Platform Foundation）</div>
+        <div class="panel-body">
+          <div class="grid-4">
+            <div class="card"><div class="card-content"><div class="card-title">统一主数据中心</div><div class="card-line">SKU · 品牌 · 仓库 · 供应商唯一口径</div></div><div class="card-badge badge-slate">基础核心</div></div>
+            <div class="card"><div class="card-content"><div class="card-title">不可变审计流水引擎</div><div class="card-line">双时间戳 Append-Only 账本追溯</div></div><div class="card-badge badge-slate">合规保障</div></div>
+            <div class="card"><div class="card-content"><div class="card-title">异步任务与重试总线</div><div class="card-line">MQTT · Webhook · 死信补偿告警</div></div><div class="card-badge badge-slate">高可用消息</div></div>
+            <div class="card"><div class="card-content"><div class="card-title">可观测性与权限安全</div><div class="card-line">多租户隔离 · 日志追踪 · 灾备演练</div></div><div class="card-badge badge-slate">稳定底座</div></div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <div class="diagram-footer">
+      规划口径：优先保障 V1 存量零回归，V2 聚焦双轨批次闭环与财务对账统一，V3 推进预测补货与物流智能择优。
+    </div>
+
+    <svg id="connector-layer" xmlns="http://www.w3.org/2000/svg"></svg>
+  </div>
+
+  <script>
+    const DIAGRAM_FILENAME = 'capability-matrix-diagram';
+    const DIAGRAM_CONFIG = { edges: [] };
+
+    function drawConnectors() {}
+
+    function escapeXml(str) {
+      return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function compilePureSVG() {
+      const canvas = document.getElementById('diagram-canvas');
+      const base = canvas.getBoundingClientRect();
+      const W = Math.ceil(base.width), H = Math.ceil(base.height);
+      const ff = getComputedStyle(document.body).fontFamily.replace(/"/g, "'");
+      const parts = [`<rect x="0" y="0" width="${W}" height="${H}" fill="#FFFFFF" />`];
+      const defs = [
+        `<filter id="card-shadow" x="-5%" y="-5%" width="110%" height="115%">
+          <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#0F172A" flood-opacity="0.05" />
+        </filter>`
+      ];
+
+      const rel = el => { const r = el.getBoundingClientRect(); return { x: r.left - base.left, y: r.top - base.top, w: r.width, h: r.height }; };
+      const addText = (el, anchor = 'middle') => {
+        const txt = el.textContent.trim();
+        if (!txt) return;
+        const r = rel(el), cs = getComputedStyle(el);
+        const padLeft = parseFloat(cs.paddingLeft) || 0;
+        let tx = r.x + r.w / 2;
+        if (anchor === 'start') tx = r.x + padLeft;
+        if (anchor === 'end') tx = r.x + r.w;
+        parts.push(`<text x="${tx.toFixed(1)}" y="${(r.y + r.h / 2).toFixed(1)}" text-anchor="${anchor}" dominant-baseline="central" font-family="${escapeXml(ff)}" font-size="${cs.fontSize}" font-weight="${cs.fontWeight}" fill="${cs.color}">${escapeXml(txt)}</text>`);
+      };
+
+      canvas.querySelectorAll('.diagram-title, .diagram-subtitle').forEach(el => addText(el, 'middle'));
+
+      canvas.querySelectorAll('.legend-item').forEach(item => {
+        const dot = item.querySelector('.legend-dot');
+        const txt = item.querySelector('.legend-text');
+        if (dot) {
+          const dr = rel(dot), dcs = getComputedStyle(dot);
+          parts.push(`<rect x="${dr.x.toFixed(1)}" y="${dr.y.toFixed(1)}" width="${dr.w.toFixed(1)}" height="${dr.h.toFixed(1)}" rx="3" fill="${dcs.backgroundColor}" />`);
+        }
+        if (txt) addText(txt, 'start');
+      });
+
+      canvas.querySelectorAll('.panel').forEach((panel, idx) => {
+        const pr = rel(panel), pcs = getComputedStyle(panel), rx = parseFloat(pcs.borderRadius) || 14;
+        const clipId = `panel-clip-${idx}`;
+        defs.push(`<clipPath id="${clipId}"><rect x="${pr.x.toFixed(1)}" y="${pr.y.toFixed(1)}" width="${pr.w.toFixed(1)}" height="${pr.h.toFixed(1)}" rx="${rx}" /></clipPath>`);
+        parts.push(`<rect x="${pr.x.toFixed(1)}" y="${pr.y.toFixed(1)}" width="${pr.w.toFixed(1)}" height="${pr.h.toFixed(1)}" rx="${rx}" fill="${pcs.backgroundColor}" />`);
+        const header = panel.querySelector(':scope > .panel-header');
+        if (header) {
+          const hr = rel(header), hcs = getComputedStyle(header);
+          parts.push(`<rect x="${hr.x.toFixed(1)}" y="${hr.y.toFixed(1)}" width="${hr.w.toFixed(1)}" height="${hr.h.toFixed(1)}" fill="${hcs.backgroundColor}" clip-path="url(#${clipId})" />`);
+          addText(header, 'start');
+        }
+        parts.push(`<rect x="${pr.x.toFixed(1)}" y="${pr.y.toFixed(1)}" width="${pr.w.toFixed(1)}" height="${pr.h.toFixed(1)}" rx="${rx}" fill="none" stroke="${pcs.borderTopColor}" stroke-width="${parseFloat(pcs.borderTopWidth) || 1.5}" />`);
+      });
+
+      canvas.querySelectorAll('.card').forEach(card => {
+        const cr = rel(card), ccs = getComputedStyle(card);
+        parts.push(`<rect x="${cr.x.toFixed(1)}" y="${cr.y.toFixed(1)}" width="${cr.w.toFixed(1)}" height="${cr.h.toFixed(1)}" rx="${parseFloat(ccs.borderRadius) || 9}" fill="${ccs.backgroundColor}" stroke="${ccs.borderTopColor}" stroke-width="${parseFloat(ccs.borderTopWidth) || 1}" filter="url(#card-shadow)" />`);
+        card.querySelectorAll('.card-title, .card-line').forEach(el => addText(el, 'middle'));
+        const badge = card.querySelector('.card-badge');
+        if (badge) {
+          const br = rel(badge), bcs = getComputedStyle(badge);
+          parts.push(`<rect x="${br.x.toFixed(1)}" y="${br.y.toFixed(1)}" width="${br.w.toFixed(1)}" height="${br.h.toFixed(1)}" rx="${parseFloat(bcs.borderRadius) || 5}" fill="${bcs.backgroundColor}" />`);
+          addText(badge, 'middle');
+        }
+      });
+
+      canvas.querySelectorAll('.diagram-footer').forEach(el => addText(el, 'end'));
+      return `<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">\n<defs>${defs.join('\n')}</defs>\n${parts.join('\n')}\n</svg>`;
+    }
+
+    function downloadBlob(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href = url; a.download = filename;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    document.getElementById('btn-export-svg').addEventListener('click', () => {
+      downloadBlob(new Blob([compilePureSVG()], { type: 'image/svg+xml;charset=utf-8' }), `${DIAGRAM_FILENAME}.svg`);
+    });
+    document.getElementById('btn-export-png').addEventListener('click', () => {
+      const svgText = compilePureSVG();
+      const { width, height } = document.getElementById('diagram-canvas').getBoundingClientRect();
+      const scale = 2;
+      const url = URL.createObjectURL(new Blob([svgText], { type: 'image/svg+xml;charset=utf-8' }));
+      const img = new Image();
+      img.onload = () => {
+        const out = document.createElement('canvas');
+        out.width = Math.ceil(width * scale); out.height = Math.ceil(height * scale);
+        const ctx = out.getContext('2d');
+        ctx.fillStyle = '#FFFFFF'; ctx.fillRect(0, 0, out.width, out.height);
+        ctx.scale(scale, scale); ctx.drawImage(img, 0, 0);
+        URL.revokeObjectURL(url);
+        out.toBlob(blob => downloadBlob(blob, `${DIAGRAM_FILENAME}.png`), 'image/png');
+      };
+      img.src = url;
+    });
+    document.getElementById('btn-print').addEventListener('click', () => window.print());
+
+    if (new URLSearchParams(window.location.search).get('export') === '1') document.body.classList.add('export-mode');
+  </script>
+</body>
+</html>

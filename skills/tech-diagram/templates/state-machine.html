@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>状态机与生命周期图模板</title>
+  <style>
+    :root {
+      --font-sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", "Inter", "Segoe UI", sans-serif;
+      --bg-canvas: #FFFFFF;
+      --text-primary: #0F172A;
+      --text-secondary: #475569;
+      --text-muted: #64748B;
+      --border-default: #CBD5E1;
+
+      --slate-bg: #F8FAFC; --slate-head: #EEF2F7; --slate-border: #CBD5E1; --slate-title: #1E293B; --slate-badge: #334155;
+      --blue-bg: #F0F7FF;  --blue-head: #DBEAFE;  --blue-border: #93C5FD;  --blue-title: #1D4ED8;  --blue-badge: #2563EB;
+      --teal-bg: #ECFDF5;  --teal-head: #C6F6D5;  --teal-border: #6EE7B7;  --teal-title: #0F766E;  --teal-badge: #0F766E;
+      --green-bg: #F0FDF4; --green-border: #86EFAC; --green-badge: #15803D;
+      --amber-bg: #FFFBEB; --amber-head: #FEF3C7; --amber-border: #F59E0B; --amber-title: #B45309; --amber-badge: #B45309;
+      --red-bg: #FEF2F2;   --red-border: #FCA5A5;   --red-badge: #B91C1C;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: #F1F5F9; font-family: var(--font-sans); color: var(--text-primary);
+      padding: 24px; display: flex; justify-content: center; -webkit-font-smoothing: antialiased;
+    }
+
+    .export-toolbar {
+      position: fixed; top: 16px; right: 20px; z-index: 100;
+      display: flex; gap: 8px; background: rgba(255, 255, 255, 0.94);
+      border: 1px solid #CBD5E1; border-radius: 10px; padding: 6px 8px;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.08); backdrop-filter: blur(8px);
+    }
+    .export-toolbar button {
+      appearance: none; border: 1px solid #CBD5E1; background: #FFFFFF; color: #1E293B;
+      font-family: var(--font-sans); font-size: 12px; font-weight: 600;
+      padding: 6px 12px; border-radius: 7px; cursor: pointer;
+    }
+    .export-toolbar button:hover { background: #F8FAFC; border-color: #94A3B8; }
+    .export-toolbar button.primary { background: #2563EB; border-color: #2563EB; color: #FFFFFF; }
+    .export-toolbar button.primary:hover { background: #1D4ED8; }
+
+    #diagram-canvas {
+      position: relative; width: 1380px; background: var(--bg-canvas);
+      border-radius: 12px; padding: 28px 32px 24px;
+      box-shadow: 0 8px 28px rgba(15, 23, 42, 0.06);
+    }
+
+    .diagram-header { text-align: center; margin-bottom: 22px; }
+    .diagram-title { font-size: 22px; font-weight: 700; color: var(--text-primary); letter-spacing: 0.02em; }
+    .diagram-subtitle { font-size: 12.5px; color: var(--text-muted); margin-top: 6px; }
+
+    .zone-stack { display: flex; flex-direction: column; gap: 46px; }
+
+    .panel {
+      border-radius: 14px; border: 1.5px solid var(--slate-border);
+      background: var(--slate-bg); overflow: hidden;
+    }
+    .panel-header {
+      padding: 9px 18px; font-size: 13.5px; font-weight: 700; text-align: left;
+      background: var(--slate-head); color: var(--slate-title);
+      border-bottom: 1px solid rgba(15, 23, 42, 0.06);
+    }
+    .panel-body { padding: 26px 24px 28px; }
+
+    .panel.tone-blue { background: var(--blue-bg); border-color: var(--blue-border); }
+    .panel.tone-blue .panel-header { background: var(--blue-head); color: var(--blue-title); }
+    .panel.tone-amber { background: var(--amber-bg); border-color: #FCD34D; }
+    .panel.tone-amber .panel-header { background: var(--amber-head); color: var(--amber-title); }
+
+    .state-row-5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 42px; align-items: stretch; }
+    .state-row-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 54px; align-items: stretch; }
+
+    .card {
+      background: #FFFFFF; border: 1px solid var(--border-default); border-radius: 10px;
+      padding: 14px 14px 12px; box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+      display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+      text-align: center; gap: 6px;
+    }
+    .card.highlight-green { background: var(--green-bg); border-color: var(--green-border); border-width: 1.5px; }
+    .card.highlight-amber { background: var(--amber-bg); border-color: var(--amber-border); border-width: 1.5px; }
+    .card.highlight-red   { background: var(--red-bg);   border-color: var(--red-border);   border-width: 1.5px; }
+
+    .card-content { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+    .card-title { font-size: 13.5px; font-weight: 700; color: var(--text-primary); }
+    .card-line { font-size: 11px; color: var(--text-secondary); line-height: 1.45; }
+    .card-badge {
+      width: 100%; min-height: 24px; margin-top: 6px; border-radius: 6px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 11px; font-weight: 600; color: #FFFFFF; background: var(--slate-badge);
+    }
+    .badge-slate { background: var(--slate-badge); }
+    .badge-blue  { background: var(--blue-badge); }
+    .badge-teal  { background: var(--teal-badge); }
+    .badge-green { background: var(--green-badge); }
+    .badge-amber { background: var(--amber-badge); }
+    .badge-red   { background: var(--red-badge); }
+
+    .diagram-footer { margin-top: 16px; text-align: right; font-size: 11px; color: var(--text-muted); }
+
+    #connector-layer {
+      position: absolute; inset: 0; width: 100%; height: 100%;
+      pointer-events: none; overflow: visible;
+    }
+
+    body.export-mode { background: #FFFFFF; padding: 0; display: block; }
+    body.export-mode .export-toolbar { display: none !important; }
+    body.export-mode #diagram-canvas { box-shadow: none; border-radius: 0; }
+
+    @media print {
+      body { background: #FFFFFF; padding: 0; }
+      .export-toolbar { display: none !important; }
+      #diagram-canvas { box-shadow: none; border-radius: 0; }
+      * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="export-toolbar" data-export-ignore="true">
+    <button type="button" id="btn-export-svg">导出纯 SVG</button>
+    <button type="button" id="btn-export-png" class="primary">导出 PNG (2×)</button>
+    <button type="button" id="btn-print">打印 / PDF</button>
+  </div>
+
+  <div id="diagram-canvas">
+    <div class="diagram-header">
+      <div class="diagram-title">订单全生命周期状态机流转图（示例模板）</div>
+      <div class="diagram-subtitle">蓝色/青色标识流转中状态 · 翠绿标识正常终态 · 琥珀/深红标识异常与逆向隔离终态（不可逆向回退）</div>
+    </div>
+
+    <div class="zone-stack">
+      <section class="panel tone-blue" id="zone-main">
+        <div class="panel-header">正向主生命周期（严格单向推进 · 状态变更加写不可变流水）</div>
+        <div class="panel-body">
+          <div class="state-row-5">
+            <div class="card" id="s-draft">
+              <div class="card-content">
+                <div class="card-title">草稿 / 待提交</div>
+                <div class="card-line">DRAFT</div>
+                <div class="card-line">未占库存 · 可自由编辑</div>
+              </div>
+              <div class="card-badge badge-slate">初始态</div>
+            </div>
+            <div class="card" id="s-unpaid">
+              <div class="card-content">
+                <div class="card-title">待支付</div>
+                <div class="card-line">PENDING_PAYMENT</div>
+                <div class="card-line">库存预占 15 分钟</div>
+              </div>
+              <div class="card-badge badge-blue">流转中</div>
+            </div>
+            <div class="card" id="s-paid">
+              <div class="card-content">
+                <div class="card-title">已支付 / 待履约</div>
+                <div class="card-line">PAID_FULFILLING</div>
+                <div class="card-line">实扣库存 · 下发 WMS</div>
+              </div>
+              <div class="card-badge badge-blue">流转中</div>
+            </div>
+            <div class="card" id="s-shipped">
+              <div class="card-content">
+                <div class="card-title">已发货在途</div>
+                <div class="card-line">IN_TRANSIT</div>
+                <div class="card-line">已绑定运单 · 轨迹追踪中</div>
+              </div>
+              <div class="card-badge badge-teal">履约中</div>
+            </div>
+            <div class="card highlight-green" id="s-done">
+              <div class="card-content">
+                <div class="card-title">已签收完成</div>
+                <div class="card-line">COMPLETED</div>
+                <div class="card-line">财务确认收入 · 开放 30d 售后</div>
+              </div>
+              <div class="card-badge badge-green">正常终态</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel tone-amber" id="zone-exception">
+        <div class="panel-header">异常拦截、取消与逆向售后状态域（独立隔离 · 禁止反向污染正向单据）</div>
+        <div class="panel-body">
+          <div class="state-row-4">
+            <div class="card" id="s-cancelled">
+              <div class="card-content">
+                <div class="card-title">已取消关闭</div>
+                <div class="card-line">CANCELLED</div>
+                <div class="card-line">自动释放预占库存</div>
+              </div>
+              <div class="card-badge badge-slate">关闭终态</div>
+            </div>
+            <div class="card highlight-red" id="s-blocked">
+              <div class="card-content">
+                <div class="card-title">风控拦截挂起</div>
+                <div class="card-line">RISK_HOLD</div>
+                <div class="card-line">待人工复核放行或拒绝</div>
+              </div>
+              <div class="card-badge badge-red">高危阻断态</div>
+            </div>
+            <div class="card" id="s-refunding">
+              <div class="card-content">
+                <div class="card-title">退货 / 退款处理中</div>
+                <div class="card-line">REFUNDING</div>
+                <div class="card-line">等待仓内质检或审批确认</div>
+              </div>
+              <div class="card-badge badge-amber">逆向处理中</div>
+            </div>
+            <div class="card highlight-amber" id="s-refunded">
+              <div class="card-content">
+                <div class="card-title">已退款完结</div>
+                <div class="card-line">REFUNDED</div>
+                <div class="card-line">资金原路退回 · 财务红冲</div>
+              </div>
+              <div class="card-badge badge-amber">逆向终态</div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <div class="diagram-footer">
+      说明：实线为正常状态推进与标准逆向流转；虚线为超时任务触发、风控复核放行或异常终止分支。
+    </div>
+
+    <svg id="connector-layer" xmlns="http://www.w3.org/2000/svg"></svg>
+  </div>
+
+  <script>
+    const DIAGRAM_FILENAME = 'state-machine-diagram';
+
+    const DIAGRAM_CONFIG = {
+      edges: [
+        { from: 's-draft', to: 's-unpaid', fromSide: 'right', toSide: 'left', color: '#2563EB', label: '提交', labelOffset: { x: 0, y: -10 } },
+        { from: 's-unpaid', to: 's-paid', fromSide: 'right', toSide: 'left', color: '#2563EB', label: '支付成功', labelOffset: { x: 0, y: -10 } },
+        { from: 's-paid', to: 's-shipped', fromSide: 'right', toSide: 'left', color: '#0F766E', label: '仓内发货', labelOffset: { x: 0, y: -10 } },
+        { from: 's-shipped', to: 's-done', fromSide: 'right', toSide: 'left', color: '#15803D', label: '签收妥投', labelOffset: { x: 0, y: -10 } },
+
+        { from: 's-unpaid', to: 's-cancelled', fromSide: 'bottom:35', toSide: 'top:50', type: 'dashed', color: '#64748B', label: '15m 超时 / 买家取消', labelOffset: { x: 0, y: -10 } },
+        { from: 's-paid', to: 's-blocked', fromSide: 'bottom:35', toSide: 'top:50', color: '#B91C1C', label: '高危风控命中', labelOffset: { x: 0, y: -10 } },
+        { from: 's-blocked', to: 's-paid', fromSide: 'top:72', toSide: 'bottom:58', type: 'dashed', color: '#0F766E', label: '复核放行', labelOffset: { x: 24, y: 12 } },
+        { from: 's-blocked', to: 's-refunding', fromSide: 'right', toSide: 'left', color: '#B91C1C', label: '复核拒绝', labelOffset: { x: 0, y: -10 } },
+        { from: 's-done', to: 's-refunding', fromSide: 'bottom:40', toSide: 'top:65', type: 'dashed', color: '#B45309', label: '30d 内发起售后退货', labelOffset: { x: 0, y: -10 } },
+        { from: 's-refunding', to: 's-refunded', fromSide: 'right', toSide: 'left', color: '#B45309', label: '质检通过', labelOffset: { x: 0, y: -10 } }
+      ]
+    };
+
+    const SVG_NS = 'http://www.w3.org/2000/svg';
+    const createSvgEl = (tag, attrs = {}) => {
+      const el = document.createElementNS(SVG_NS, tag);
+      for (const [k, v] of Object.entries(attrs)) if (v !== undefined && v !== null) el.setAttribute(k, String(v));
+      return el;
+    };
+    const escapeXml = str => String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+    function parseAnchor(canvasRect, elId, sideSpec = 'bottom') {
+      const el = document.getElementById(elId);
+      if (!el) return null;
+      const r = el.getBoundingClientRect();
+      const [side, pctStr] = String(sideSpec).split(':');
+      const pct = pctStr !== undefined ? Number(pctStr) / 100 : 0.5;
+      const left = r.left - canvasRect.left, top = r.top - canvasRect.top;
+      if (side === 'top')    return { x: left + r.width * pct, y: top, side };
+      if (side === 'bottom') return { x: left + r.width * pct, y: top + r.height, side };
+      if (side === 'left')   return { x: left, y: top + r.height * pct, side };
+      return { x: left + r.width, y: top + r.height * pct, side: 'right' };
+    }
+
+    function cleanPoints(pts) {
+      const out = [];
+      for (const p of pts) if (!out.length || Math.hypot(p.x - out[out.length - 1].x, p.y - out[out.length - 1].y) > 0.5) out.push(p);
+      return out.filter((b, i) => {
+        if (i === 0 || i === out.length - 1) return true;
+        const a = out[i - 1], c = out[i + 1];
+        return !((Math.abs(a.x - b.x) < 0.5 && Math.abs(b.x - c.x) < 0.5) || (Math.abs(a.y - b.y) < 0.5 && Math.abs(b.y - c.y) < 0.5));
+      });
+    }
+
+    function buildRoundedPath(rawPoints, radius = 6) {
+      const pts = cleanPoints(rawPoints);
+      if (pts.length < 2) return '';
+      let d = `M ${pts[0].x.toFixed(1)} ${pts[0].y.toFixed(1)}`;
+      for (let i = 1; i < pts.length - 1; i++) {
+        const prev = pts[i - 1], curr = pts[i], next = pts[i + 1];
+        const d1 = Math.hypot(curr.x - prev.x, curr.y - prev.y), d2 = Math.hypot(next.x - curr.x, next.y - curr.y);
+        const r = Math.min(radius, d1 / 2, d2 / 2);
+        d += ` L ${(curr.x - ((curr.x - prev.x) / d1) * r).toFixed(1)} ${(curr.y - ((curr.y - prev.y) / d1) * r).toFixed(1)} Q ${curr.x.toFixed(1)} ${curr.y.toFixed(1)} ${(curr.x + ((next.x - curr.x) / d2) * r).toFixed(1)} ${(curr.y + ((next.y - curr.y) / d2) * r).toFixed(1)}`;
+      }
+      const last = pts[pts.length - 1];
+      return d + ` L ${last.x.toFixed(1)} ${last.y.toFixed(1)}`;
+    }
+
+    function drawConnectors() {
+      const canvas = document.getElementById('diagram-canvas');
+      const svg = document.getElementById('connector-layer');
+      const rect = canvas.getBoundingClientRect();
+      svg.setAttribute('viewBox', `0 0 ${rect.width} ${rect.height}`);
+      svg.innerHTML = '';
+
+      const defs = createSvgEl('defs'), cache = new Map();
+      const getMarker = color => {
+        if (cache.has(color)) return cache.get(color);
+        const id = 'arrow-' + color.replace(/[^a-zA-Z0-9]/g, '');
+        const m = createSvgEl('marker', { id, viewBox: '0 0 10 10', refX: 8.5, refY: 5, markerWidth: 6.5, markerHeight: 6.5, orient: 'auto-start-reverse' });
+        m.appendChild(createSvgEl('path', { d: 'M 1 1.5 L 9 5 L 1 8.5 z', fill: color }));
+        defs.appendChild(m); cache.set(color, id); return id;
+      };
+      svg.appendChild(defs);
+
+      const pathGroup = createSvgEl('g', { class: 'connector-paths' });
+      const labelGroup = createSvgEl('g', { class: 'connector-labels' });
+      svg.appendChild(pathGroup); svg.appendChild(labelGroup);
+      const ff = getComputedStyle(document.body).fontFamily.replace(/"/g, "'");
+
+      for (const edge of DIAGRAM_CONFIG.edges || []) {
+        const s = parseAnchor(rect, edge.from, edge.fromSide || 'right');
+        const t = parseAnchor(rect, edge.to, edge.toSide || 'left');
+        if (!s || !t) continue;
+        const color = edge.color || '#64748B';
+        const mid = getMarker(color);
+        const hS = s.side === 'left' || s.side === 'right', hT = t.side === 'left' || t.side === 'right';
+        const pts = (!hS && !hT)
+          ? [s, { x: s.x, y: s.y + (t.y - s.y) * (edge.bend ?? 0.5) }, { x: t.x, y: s.y + (t.y - s.y) * (edge.bend ?? 0.5) }, t]
+          : [s, { x: (s.x + t.x) / 2, y: s.y }, { x: (s.x + t.x) / 2, y: t.y }, t];
+        const clean = cleanPoints(pts);
+
+        pathGroup.appendChild(createSvgEl('path', {
+          d: buildRoundedPath(clean, 6), fill: 'none', stroke: color, 'stroke-width': 1.5,
+          'stroke-dasharray': edge.type === 'dashed' ? '4 4' : null,
+          'marker-end': `url(#${mid})`
+        }));
+
+        if (edge.label) {
+          let bi = 0, bl = -1;
+          for (let i = 0; i < clean.length - 1; i++) {
+            const len = Math.hypot(clean[i + 1].x - clean[i].x, clean[i + 1].y - clean[i].y);
+            if (len > bl) { bl = len; bi = i; }
+          }
+          const lx = (clean[bi].x + clean[bi + 1].x) / 2 + (edge.labelOffset?.x || 0);
+          const ly = (clean[bi].y + clean[bi + 1].y) / 2 + (edge.labelOffset?.y || 0);
+          const tx = createSvgEl('text', {
+            x: lx.toFixed(1), y: ly.toFixed(1), 'text-anchor': 'middle', 'dominant-baseline': 'central',
+            fill: '#475569', 'font-size': 11, 'font-weight': 500,
+            'paint-order': 'stroke', stroke: '#FFFFFF', 'stroke-width': 4, 'stroke-linejoin': 'round', 'font-family': ff
+          });
+          tx.textContent = edge.label;
+          labelGroup.appendChild(tx);
+        }
+      }
+    }
+
+    function compilePureSVG() {
+      drawConnectors();
+      const canvas = document.getElementById('diagram-canvas');
+      const base = canvas.getBoundingClientRect();
+      const W = Math.ceil(base.width), H = Math.ceil(base.height);
+      const ff = getComputedStyle(document.body).fontFamily.replace(/"/g, "'");
+      const parts = [`<rect x="0" y="0" width="${W}" height="${H}" fill="#FFFFFF" />`];
+      const defs = [
+        `<filter id="card-shadow" x="-5%" y="-5%" width="110%" height="115%">
+          <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#0F172A" flood-opacity="0.05" />
+        </filter>`
+      ];
+
+      const rel = el => { const r = el.getBoundingClientRect(); return { x: r.left - base.left, y: r.top - base.top, w: r.width, h: r.height }; };
+      const addText = (el, anchor = 'middle') => {
+        const txt = el.textContent.trim();
+        if (!txt) return;
+        const r = rel(el), cs = getComputedStyle(el);
+        const padLeft = parseFloat(cs.paddingLeft) || 0;
+        let tx = r.x + r.w / 2;
+        if (anchor === 'start') tx = r.x + padLeft;
+        if (anchor === 'end') tx = r.x + r.w;
+        parts.push(`<text x="${tx.toFixed(1)}" y="${(r.y + r.h / 2).toFixed(1)}" text-anchor="${anchor}" dominant-baseline="central" font-family="${escapeXml(ff)}" font-size="${cs.fontSize}" font-weight="${cs.fontWeight}" fill="${cs.color}">${escapeXml(txt)}</text>`);
+      };
+
+      canvas.querySelectorAll('.diagram-title, .diagram-subtitle').forEach(el => addText(el, 'middle'));
+
+      canvas.querySelectorAll('.panel').forEach((panel, idx) => {
+        const pr = rel(panel), pcs = getComputedStyle(panel), rx = parseFloat(pcs.borderRadius) || 14;
+        const clipId = `panel-clip-${idx}`;
+        defs.push(`<clipPath id="${clipId}"><rect x="${pr.x.toFixed(1)}" y="${pr.y.toFixed(1)}" width="${pr.w.toFixed(1)}" height="${pr.h.toFixed(1)}" rx="${rx}" /></clipPath>`);
+        parts.push(`<rect x="${pr.x.toFixed(1)}" y="${pr.y.toFixed(1)}" width="${pr.w.toFixed(1)}" height="${pr.h.toFixed(1)}" rx="${rx}" fill="${pcs.backgroundColor}" />`);
+        const header = panel.querySelector(':scope > .panel-header');
+        if (header) {
+          const hr = rel(header), hcs = getComputedStyle(header);
+          parts.push(`<rect x="${hr.x.toFixed(1)}" y="${hr.y.toFixed(1)}" width="${hr.w.toFixed(1)}" height="${hr.h.toFixed(1)}" fill="${hcs.backgroundColor}" clip-path="url(#${clipId})" />`);
+          addText(header, 'start');
+        }
+        parts.push(`<rect x="${pr.x.toFixed(1)}" y="${pr.y.toFixed(1)}" width="${pr.w.toFixed(1)}" height="${pr.h.toFixed(1)}" rx="${rx}" fill="none" stroke="${pcs.borderTopColor}" stroke-width="${parseFloat(pcs.borderTopWidth) || 1.5}" />`);
+      });
+
+      canvas.querySelectorAll('.card').forEach(card => {
+        const cr = rel(card), ccs = getComputedStyle(card);
+        parts.push(`<rect x="${cr.x.toFixed(1)}" y="${cr.y.toFixed(1)}" width="${cr.w.toFixed(1)}" height="${cr.h.toFixed(1)}" rx="${parseFloat(ccs.borderRadius) || 10}" fill="${ccs.backgroundColor}" stroke="${ccs.borderTopColor}" stroke-width="${parseFloat(ccs.borderTopWidth) || 1}" filter="url(#card-shadow)" />`);
+        card.querySelectorAll('.card-title, .card-line').forEach(el => addText(el, 'middle'));
+        const badge = card.querySelector('.card-badge');
+        if (badge) {
+          const br = rel(badge), bcs = getComputedStyle(badge);
+          parts.push(`<rect x="${br.x.toFixed(1)}" y="${br.y.toFixed(1)}" width="${br.w.toFixed(1)}" height="${br.h.toFixed(1)}" rx="${parseFloat(bcs.borderRadius) || 6}" fill="${bcs.backgroundColor}" />`);
+          addText(badge, 'middle');
+        }
+      });
+
+      canvas.querySelectorAll('.diagram-footer').forEach(el => addText(el, 'end'));
+      parts.push(`<g id="exported-connectors">${document.getElementById('connector-layer').innerHTML}</g>`);
+      return `<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">\n<defs>${defs.join('\n')}</defs>\n${parts.join('\n')}\n</svg>`;
+    }
+
+    function downloadBlob(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href = url; a.download = filename;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    document.getElementById('btn-export-svg').addEventListener('click', () => {
+      downloadBlob(new Blob([compilePureSVG()], { type: 'image/svg+xml;charset=utf-8' }), `${DIAGRAM_FILENAME}.svg`);
+    });
+    document.getElementById('btn-export-png').addEventListener('click', () => {
+      const svgText = compilePureSVG();
+      const { width, height } = document.getElementById('diagram-canvas').getBoundingClientRect();
+      const scale = 2;
+      const url = URL.createObjectURL(new Blob([svgText], { type: 'image/svg+xml;charset=utf-8' }));
+      const img = new Image();
+      img.onload = () => {
+        const out = document.createElement('canvas');
+        out.width = Math.ceil(width * scale); out.height = Math.ceil(height * scale);
+        const ctx = out.getContext('2d');
+        ctx.fillStyle = '#FFFFFF'; ctx.fillRect(0, 0, out.width, out.height);
+        ctx.scale(scale, scale); ctx.drawImage(img, 0, 0);
+        URL.revokeObjectURL(url);
+        out.toBlob(blob => downloadBlob(blob, `${DIAGRAM_FILENAME}.png`), 'image/png');
+      };
+      img.src = url;
+    });
+    document.getElementById('btn-print').addEventListener('click', () => window.print());
+
+    if (new URLSearchParams(window.location.search).get('export') === '1') document.body.classList.add('export-mode');
+    window.addEventListener('load', () => {
+      drawConnectors();
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(drawConnectors);
+    });
+    window.addEventListener('resize', drawConnectors);
+  </script>
+</body>
+</html>

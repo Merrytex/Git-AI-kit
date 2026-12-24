@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>数据模型与 ER 关系图模板</title>
+  <style>
+    :root {
+      --font-sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", "Inter", "Segoe UI", sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --bg-canvas: #FFFFFF;
+      --text-primary: #0F172A;
+      --text-secondary: #475569;
+      --text-muted: #64748B;
+      --border-default: #CBD5E1;
+
+      --slate-bg: #F8FAFC; --slate-head: #EEF2F7; --slate-border: #CBD5E1; --slate-title: #1E293B; --slate-badge: #334155;
+      --blue-bg: #F0F7FF;  --blue-head: #DBEAFE;  --blue-border: #93C5FD;  --blue-title: #1D4ED8;  --blue-badge: #2563EB;
+      --teal-bg: #ECFDF5;  --teal-head: #C6F6D5;  --teal-border: #6EE7B7;  --teal-title: #0F766E;  --teal-badge: #0F766E;
+      --amber-bg: #FFFBEB; --amber-head: #FEF3C7; --amber-border: #FCD34D; --amber-title: #B45309; --amber-badge: #B45309;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: #F1F5F9; font-family: var(--font-sans); color: var(--text-primary);
+      padding: 24px; display: flex; justify-content: center; -webkit-font-smoothing: antialiased;
+    }
+
+    .export-toolbar {
+      position: fixed; top: 16px; right: 20px; z-index: 100;
+      display: flex; gap: 8px; background: rgba(255, 255, 255, 0.94);
+      border: 1px solid #CBD5E1; border-radius: 10px; padding: 6px 8px;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.08); backdrop-filter: blur(8px);
+    }
+    .export-toolbar button {
+      appearance: none; border: 1px solid #CBD5E1; background: #FFFFFF; color: #1E293B;
+      font-family: var(--font-sans); font-size: 12px; font-weight: 600;
+      padding: 6px 12px; border-radius: 7px; cursor: pointer;
+    }
+    .export-toolbar button:hover { background: #F8FAFC; border-color: #94A3B8; }
+    .export-toolbar button.primary { background: #2563EB; border-color: #2563EB; color: #FFFFFF; }
+    .export-toolbar button.primary:hover { background: #1D4ED8; }
+
+    #diagram-canvas {
+      position: relative; width: 1380px; background: var(--bg-canvas);
+      border-radius: 12px; padding: 28px 32px 24px;
+      box-shadow: 0 8px 28px rgba(15, 23, 42, 0.06);
+    }
+
+    .diagram-header { text-align: center; margin-bottom: 20px; }
+    .diagram-title { font-size: 22px; font-weight: 700; color: var(--text-primary); letter-spacing: 0.02em; }
+    .diagram-subtitle { font-size: 12.5px; color: var(--text-muted); margin-top: 6px; }
+
+    .domain-layout { display: flex; flex-direction: column; gap: 64px; }
+    .domain-split { display: grid; grid-template-columns: 1.05fr 1fr; gap: 36px; align-items: stretch; }
+
+    .panel {
+      border-radius: 14px; border: 1.5px solid var(--slate-border);
+      background: var(--slate-bg); overflow: hidden; display: flex; flex-direction: column;
+    }
+    .panel-header {
+      padding: 9px 18px; font-size: 13.5px; font-weight: 700; text-align: left;
+      background: var(--slate-head); color: var(--slate-title);
+      border-bottom: 1px solid rgba(15, 23, 42, 0.06);
+    }
+    .panel-body { padding: 18px 20px 20px; flex: 1; }
+
+    .panel.tone-teal { background: var(--teal-bg); border-color: var(--teal-border); }
+    .panel.tone-teal .panel-header { background: var(--teal-head); color: var(--teal-title); }
+    .panel.tone-blue { background: var(--blue-bg); border-color: var(--blue-border); }
+    .panel.tone-blue .panel-header { background: var(--blue-head); color: var(--blue-title); }
+
+    .er-row-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 34px; }
+    .er-row-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 34px; }
+
+    .er-table {
+      background: #FFFFFF; border: 1px solid var(--border-default); border-radius: 10px;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04); overflow: hidden;
+      display: flex; flex-direction: column;
+    }
+    .er-table-head {
+      padding: 9px 12px; display: flex; align-items: center; justify-content: space-between;
+      color: #FFFFFF; background: var(--slate-badge);
+    }
+    .er-table-head.head-slate { background: var(--slate-badge); }
+    .er-table-head.head-blue  { background: var(--blue-badge); }
+    .er-table-head.head-teal  { background: var(--teal-badge); }
+    .er-table-head.head-amber { background: var(--amber-badge); }
+
+    .er-table-name { font-size: 12.5px; font-weight: 700; font-family: var(--font-mono); }
+    .er-table-cn { font-size: 11px; font-weight: 500; opacity: 0.92; }
+
+    .er-fields { padding: 6px 0; }
+    .er-field {
+      display: grid; grid-template-columns: 34px 1fr auto; align-items: center; gap: 6px;
+      padding: 5px 12px; border-bottom: 1px dashed #F1F5F9; font-size: 11.5px;
+    }
+    .er-field:last-child { border-bottom: none; }
+
+    .key-tag {
+      display: inline-flex; align-items: center; justify-content: center;
+      height: 18px; border-radius: 4px; font-size: 9.5px; font-weight: 700;
+      font-family: var(--font-mono);
+    }
+    .key-pk { background: #DBEAFE; color: #1D4ED8; }
+    .key-fk { background: #FEF3C7; color: #B45309; }
+    .key-uk { background: #DCFCE7; color: #15803D; }
+    .key-none { background: transparent; color: #94A3B8; }
+
+    .field-name { font-family: var(--font-mono); font-weight: 600; color: var(--text-primary); }
+    .field-type { font-family: var(--font-mono); font-size: 10.5px; color: var(--text-muted); }
+
+    .diagram-footer { margin-top: 16px; text-align: right; font-size: 11px; color: var(--text-muted); }
+
+    #connector-layer {
+      position: absolute; inset: 0; width: 100%; height: 100%;
+      pointer-events: none; overflow: visible;
+    }
+
+    body.export-mode { background: #FFFFFF; padding: 0; display: block; }
+    body.export-mode .export-toolbar { display: none !important; }
+    body.export-mode #diagram-canvas { box-shadow: none; border-radius: 0; }
+
+    @media print {
+      body { background: #FFFFFF; padding: 0; }
+      .export-toolbar { display: none !important; }
+      #diagram-canvas { box-shadow: none; border-radius: 0; }
+      * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="export-toolbar" data-export-ignore="true">
+    <button type="button" id="btn-export-svg">导出纯 SVG</button>
+    <button type="button" id="btn-export-png" class="primary">导出 PNG (2×)</button>
+    <button type="button" id="btn-print">打印 / PDF</button>
+  </div>
+
+  <div id="diagram-canvas">
+    <div class="diagram-header">
+      <div class="diagram-title">双轨库存核心数据模型 ER 关系图（示例模板）</div>
+      <div class="diagram-subtitle">共享主数据域统一约束主键 · 批次子账本与不可变流水严格分离 · 报废终态独立隔离建表</div>
+    </div>
+
+    <div class="domain-layout">
+      <section class="panel tone-slate" id="dom-master">
+        <div class="panel-header">共享主数据域（Shared Master Data · 存量完全复用）</div>
+        <div class="panel-body">
+          <div class="er-row-3">
+            <div class="er-table" id="tbl-sku">
+              <div class="er-table-head head-slate">
+                <span class="er-table-name">item_type</span>
+                <span class="er-table-cn">SKU 主数据</span>
+              </div>
+              <div class="er-fields">
+                <div class="er-field"><span class="key-tag key-pk">PK</span><span class="field-name">id</span><span class="field-type">BIGINT</span></div>
+                <div class="er-field"><span class="key-tag key-uk">UK</span><span class="field-name">sku_code</span><span class="field-type">VARCHAR(64)</span></div>
+                <div class="er-field"><span class="key-tag key-uk">UK</span><span class="field-name">brand_id</span><span class="field-type">BIGINT</span></div>
+                <div class="er-field"><span class="key-tag key-none">·</span><span class="field-name">product_line</span><span class="field-type">VARCHAR(32)</span></div>
+              </div>
+            </div>
+
+            <div class="er-table" id="tbl-wh">
+              <div class="er-table-head head-slate">
+                <span class="er-table-name">warehouse_loc</span>
+                <span class="er-table-cn">仓库与库位</span>
+              </div>
+              <div class="er-fields">
+                <div class="er-field"><span class="key-tag key-pk">PK</span><span class="field-name">id</span><span class="field-type">BIGINT</span></div>
+                <div class="er-field"><span class="key-tag key-uk">UK</span><span class="field-name">warehouse_id</span><span class="field-type">BIGINT</span></div>
+                <div class="er-field"><span class="key-tag key-uk">UK</span><span class="field-name">location_code</span><span class="field-type">VARCHAR(32)</span></div>
+                <div class="er-field"><span class="key-tag key-none">·</span><span class="field-name">wh_type</span><span class="field-type">STD | FBA</span></div>
+              </div>
+            </div>
+
+            <div class="er-table" id="tbl-po">
+              <div class="er-table-head head-slate">
+                <span class="er-table-name">purchase_order</span>
+                <span class="er-table-cn">采购单主表</span>
+              </div>
+              <div class="er-fields">
+                <div class="er-field"><span class="key-tag key-pk">PK</span><span class="field-name">id</span><span class="field-type">BIGINT</span></div>
+                <div class="er-field"><span class="key-tag key-uk">UK</span><span class="field-name">po_number</span><span class="field-type">VARCHAR(48)</span></div>
+                <div class="er-field"><span class="key-tag key-none">·</span><span class="field-name">currency</span><span class="field-type">CHAR(3)</span></div>
+                <div class="er-field"><span class="key-tag key-none">·</span><span class="field-name">revision_no</span><span class="field-type">INT</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div class="domain-split">
+        <section class="panel tone-teal" id="dom-rfid">
+          <div class="panel-header">存量单品账本域（RFID Track · 0 改动）</div>
+          <div class="panel-body">
+            <div class="er-row-2">
+              <div class="er-table" id="tbl-item">
+                <div class="er-table-head head-teal">
+                  <span class="er-table-name">rfid_item</span>
+                  <span class="er-table-cn">单品主表</span>
+                </div>
+                <div class="er-fields">
+                  <div class="er-field"><span class="key-tag key-pk">PK</span><span class="field-name">epc_code</span><span class="field-type">VARCHAR(64)</span></div>
+                  <div class="er-field"><span class="key-tag key-fk">FK</span><span class="field-name">item_type_id</span><span class="field-type">BIGINT</span></div>
+                  <div class="er-field"><span class="key-tag key-fk">FK</span><span class="field-name">location_id</span><span class="field-type">BIGINT</span></div>
+                  <div class="er-field"><span class="key-tag key-none">·</span><span class="field-name">status</span><span class="field-type">ENUM</span></div>
+                </div>
+              </div>
+
+              <div class="er-table" id="tbl-item-log">
+                <div class="er-table-head head-teal">
+                  <span class="er-table-name">rfid_flow_log</span>
+                  <span class="er-table-cn">单品流水快照</span>
+                </div>
+                <div class="er-fields">
+                  <div class="er-field"><span class="key-tag key-pk">PK</span><span class="field-name">id</span><span class="field-type">BIGINT</span></div>
+                  <div class="er-field"><span class="key-tag key-fk">FK</span><span class="field-name">epc_code</span><span class="field-type">VARCHAR(64)</span></div>
+                  <div class="er-field"><span class="key-tag key-none">·</span><span class="field-name">action_type</span><span class="field-type">VARCHAR(32)</span></div>
+                  <div class="er-field"><span class="key-tag key-none">·</span><span class="field-name">created_at</span><span class="field-type">TIMESTAMPTZ</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel tone-blue" id="dom-batch">
+          <div class="panel-header">新增批次账本与隔离域（Batch Track · Append-Only）</div>
+          <div class="panel-body">
+            <div class="er-row-2">
+              <div class="er-table" id="tbl-batch">
+                <div class="er-table-head head-blue">
+                  <span class="er-table-name">batch_lot</span>
+                  <span class="er-table-cn">批次库位账本</span>
+                </div>
+                <div class="er-fields">
+                  <div class="er-field"><span class="key-tag key-pk">PK</span><span class="field-name">id</span><span class="field-type">BIGINT</span></div>
+                  <div class="er-field"><span class="key-tag key-fk">FK</span><span class="field-name">item_type_id</span><span class="field-type">BIGINT</span></div>
+                  <div class="er-field"><span class="key-tag key-fk">FK</span><span class="field-name">po_id</span><span class="field-type">BIGINT</span></div>
+                  <div class="er-field"><span class="key-tag key-none">·</span><span class="field-name">qty_on_hand</span><span class="field-type">INT ≥ 0</span></div>
+                </div>
+              </div>
+
+              <div class="er-table" id="tbl-scrap">
+                <div class="er-table-head head-amber">
+                  <span class="er-table-name">scrap_ledger</span>
+                  <span class="er-table-cn">报废隔离台账</span>
+                </div>
+                <div class="er-fields">
+                  <div class="er-field"><span class="key-tag key-pk">PK</span><span class="field-name">id</span><span class="field-type">BIGINT</span></div>
+                  <div class="er-field"><span class="key-tag key-fk">FK</span><span class="field-name">source_lot_id</span><span class="field-type">BIGINT</span></div>
+                  <div class="er-field"><span class="key-tag key-none">·</span><span class="field-name">scrap_qty</span><span class="field-type">INT &gt; 0</span></div>
+                  <div class="er-field"><span class="key-tag key-none">·</span><span class="field-name">occurred_at</span><span class="field-type">TIMESTAMPTZ</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <div class="diagram-footer">
+      说明：PK 主键 · FK 外键引用 · UK 联合唯一约束；实线表示强外键关联，虚线表示逻辑隔离流转关系。
+    </div>
+
+    <svg id="connector-layer" xmlns="http://www.w3.org/2000/svg"></svg>
+  </div>
+
+  <script>
+    const DIAGRAM_FILENAME = 'er-diagram';
+
+    const DIAGRAM_CONFIG = {
+      edges: [
+        { from: 'tbl-sku', to: 'tbl-item', fromSide: 'bottom:35', toSide: 'top:45', color: '#0F766E', label: '1 : N', labelStyle: 'pill', labelOffset: { x: 0, y: -12 } },
+        { from: 'tbl-wh', to: 'tbl-item', fromSide: 'bottom:25', toSide: 'top:72', color: '#0F766E', bend: 0.34, label: '1 : N', labelStyle: 'pill' },
+        { from: 'tbl-item', to: 'tbl-item-log', fromSide: 'right', toSide: 'left', color: '#0F766E', label: '1 : N', labelStyle: 'pill' },
+
+        { from: 'tbl-sku', to: 'tbl-batch', fromSide: 'bottom:72', toSide: 'top:35', color: '#2563EB', bend: 0.50, label: '1 : N', labelStyle: 'pill' },
+        { from: 'tbl-po', to: 'tbl-batch', fromSide: 'bottom:40', toSide: 'top:68', color: '#2563EB', bend: 0.34, label: '1 : N', labelStyle: 'pill' },
+        { from: 'tbl-batch', to: 'tbl-scrap', fromSide: 'right', toSide: 'left', type: 'dashed', color: '#B45309', label: '1 : N', labelStyle: 'pill' }
+      ]
+    };
+
+    const SVG_NS = 'http://www.w3.org/2000/svg';
+    const createSvgEl = (tag, attrs = {}) => {
+      const el = document.createElementNS(SVG_NS, tag);
+      for (const [k, v] of Object.entries(attrs)) if (v !== undefined && v !== null) el.setAttribute(k, String(v));
+      return el;
+    };
+    const escapeXml = str => String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+    function parseAnchor(canvasRect, elId, sideSpec = 'bottom') {
+      const el = document.getElementById(elId);
+      if (!el) return null;
+      const r = el.getBoundingClientRect();
+      const [side, pctStr] = String(sideSpec).split(':');
+      const pct = pctStr !== undefined ? Number(pctStr) / 100 : 0.5;
+      const left = r.left - canvasRect.left, top = r.top - canvasRect.top;
+      if (side === 'top')    return { x: left + r.width * pct, y: top, side };
+      if (side === 'bottom') return { x: left + r.width * pct, y: top + r.height, side };
+      if (side === 'left')   return { x: left, y: top + r.height * pct, side };
+      return { x: left + r.width, y: top + r.height * pct, side: 'right' };
+    }
+
+    function cleanPoints(pts) {
+      const out = [];
+      for (const p of pts) if (!out.length || Math.hypot(p.x - out[out.length - 1].x, p.y - out[out.length - 1].y) > 0.5) out.push(p);
+      return out.filter((b, i) => {
+        if (i === 0 || i === out.length - 1) return true;
+        const a = out[i - 1], c = out[i + 1];
+        return !((Math.abs(a.x - b.x) < 0.5 && Math.abs(b.x - c.x) < 0.5) || (Math.abs(a.y - b.y) < 0.5 && Math.abs(b.y - c.y) < 0.5));
+      });
+    }
+
+    function buildRoundedPath(rawPoints, radius = 6) {
+      const pts = cleanPoints(rawPoints);
+      if (pts.length < 2) return '';
+      let d = `M ${pts[0].x.toFixed(1)} ${pts[0].y.toFixed(1)}`;
+      for (let i = 1; i < pts.length - 1; i++) {
+        const prev = pts[i - 1], curr = pts[i], next = pts[i + 1];
+        const d1 = Math.hypot(curr.x - prev.x, curr.y - prev.y), d2 = Math.hypot(next.x - curr.x, next.y - curr.y);
+        const r = Math.min(radius, d1 / 2, d2 / 2);
+        d += ` L ${(curr.x - ((curr.x - prev.x) / d1) * r).toFixed(1)} ${(curr.y - ((curr.y - prev.y) / d1) * r).toFixed(1)} Q ${curr.x.toFixed(1)} ${curr.y.toFixed(1)} ${(curr.x + ((next.x - curr.x) / d2) * r).toFixed(1)} ${(curr.y + ((next.y - curr.y) / d2) * r).toFixed(1)}`;
+      }
+      const last = pts[pts.length - 1];
+      return d + ` L ${last.x.toFixed(1)} ${last.y.toFixed(1)}`;
+    }
+
+    function drawConnectors() {
+      const canvas = document.getElementById('diagram-canvas');
+      const svg = document.getElementById('connector-layer');
+      const rect = canvas.getBoundingClientRect();
+      svg.setAttribute('viewBox', `0 0 ${rect.width} ${rect.height}`);
+      svg.innerHTML = '';
+
+      const defs = createSvgEl('defs'), cache = new Map();
+      const getMarker = color => {
+        if (cache.has(color)) return cache.get(color);
+        const id = 'arrow-' + color.replace(/[^a-zA-Z0-9]/g, '');
+        const m = createSvgEl('marker', { id, viewBox: '0 0 10 10', refX: 8.5, refY: 5, markerWidth: 6.5, markerHeight: 6.5, orient: 'auto-start-reverse' });
+        m.appendChild(createSvgEl('path', { d: 'M 1 1.5 L 9 5 L 1 8.5 z', fill: color }));
+        defs.appendChild(m); cache.set(color, id); return id;
+      };
+      svg.appendChild(defs);
+
+      const pathGroup = createSvgEl('g', { class: 'connector-paths' });
+      const labelGroup = createSvgEl('g', { class: 'connector-labels' });
+      svg.appendChild(pathGroup); svg.appendChild(labelGroup);
+      const ff = getComputedStyle(document.body).fontFamily.replace(/"/g, "'");
+
+      for (const edge of DIAGRAM_CONFIG.edges || []) {
+        const s = parseAnchor(rect, edge.from, edge.fromSide || 'bottom');
+        const t = parseAnchor(rect, edge.to, edge.toSide || 'top');
+        if (!s || !t) continue;
+        const color = edge.color || '#64748B', mid = getMarker(color);
+        const hS = s.side === 'left' || s.side === 'right', hT = t.side === 'left' || t.side === 'right';
+        const pts = (!hS && !hT)
+          ? [s, { x: s.x, y: s.y + (t.y - s.y) * (edge.bend ?? 0.5) }, { x: t.x, y: s.y + (t.y - s.y) * (edge.bend ?? 0.5) }, t]
+          : [s, { x: (s.x + t.x) / 2, y: s.y }, { x: (s.x + t.x) / 2, y: t.y }, t];
+        const clean = cleanPoints(pts);
+
+        pathGroup.appendChild(createSvgEl('path', {
+          d: buildRoundedPath(clean, 6), fill: 'none', stroke: color, 'stroke-width': 1.5,
+          'stroke-dasharray': edge.type === 'dashed' ? '4 4' : null,
+          'marker-end': `url(#${mid})`
+        }));
+
+        if (edge.label) {
+          let bi = 0, bl = -1;
+          for (let i = 0; i < clean.length - 1; i++) {
+            const len = Math.hypot(clean[i + 1].x - clean[i].x, clean[i + 1].y - clean[i].y);
+            if (len > bl) { bl = len; bi = i; }
+          }
+          const lx = (clean[bi].x + clean[bi + 1].x) / 2 + (edge.labelOffset?.x || 0);
+          const ly = (clean[bi].y + clean[bi + 1].y) / 2 + (edge.labelOffset?.y || 0);
+          const w = 44, h = 20;
+          const g = createSvgEl('g');
+          g.appendChild(createSvgEl('rect', { x: (lx - w / 2).toFixed(1), y: (ly - h / 2).toFixed(1), width: w, height: h, rx: 10, fill: '#FFFFFF', stroke: color, 'stroke-width': 1 }));
+          const tx = createSvgEl('text', { x: lx.toFixed(1), y: (ly + 0.5).toFixed(1), 'text-anchor': 'middle', 'dominant-baseline': 'central', fill: color, 'font-size': 10.5, 'font-weight': 700, 'font-family': ff });
+          tx.textContent = edge.label;
+          g.appendChild(tx);
+          labelGroup.appendChild(g);
+        }
+      }
+    }
+
+    function compilePureSVG() {
+      drawConnectors();
+      const canvas = document.getElementById('diagram-canvas');
+      const base = canvas.getBoundingClientRect();
+      const W = Math.ceil(base.width), H = Math.ceil(base.height);
+      const ff = getComputedStyle(document.body).fontFamily.replace(/"/g, "'");
+      const parts = [`<rect x="0" y="0" width="${W}" height="${H}" fill="#FFFFFF" />`];
+      const defs = [
+        `<filter id="card-shadow" x="-5%" y="-5%" width="110%" height="115%">
+          <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#0F172A" flood-opacity="0.05" />
+        </filter>`
+      ];
+
+      const rel = el => { const r = el.getBoundingClientRect(); return { x: r.left - base.left, y: r.top - base.top, w: r.width, h: r.height }; };
+      const addText = (el, anchor = 'middle') => {
+        const txt = el.textContent.trim();
+        if (!txt) return;
+        const r = rel(el), cs = getComputedStyle(el);
+        const padLeft = parseFloat(cs.paddingLeft) || 0;
+        let tx = r.x + r.w / 2;
+        if (anchor === 'start') tx = r.x + padLeft;
+        if (anchor === 'end') tx = r.x + r.w;
+        parts.push(`<text x="${tx.toFixed(1)}" y="${(r.y + r.h / 2).toFixed(1)}" text-anchor="${anchor}" dominant-baseline="central" font-family="${escapeXml(cs.fontFamily.replace(/"/g, "'"))}" font-size="${cs.fontSize}" font-weight="${cs.fontWeight}" fill="${cs.color}">${escapeXml(txt)}</text>`);
+      };
+
+      canvas.querySelectorAll('.diagram-title, .diagram-subtitle').forEach(el => addText(el, 'middle'));
+
+      canvas.querySelectorAll('.panel').forEach((panel, idx) => {
+        const pr = rel(panel), pcs = getComputedStyle(panel), rx = parseFloat(pcs.borderRadius) || 14;
+        const clipId = `panel-clip-${idx}`;
+        defs.push(`<clipPath id="${clipId}"><rect x="${pr.x.toFixed(1)}" y="${pr.y.toFixed(1)}" width="${pr.w.toFixed(1)}" height="${pr.h.toFixed(1)}" rx="${rx}" /></clipPath>`);
+        parts.push(`<rect x="${pr.x.toFixed(1)}" y="${pr.y.toFixed(1)}" width="${pr.w.toFixed(1)}" height="${pr.h.toFixed(1)}" rx="${rx}" fill="${pcs.backgroundColor}" />`);
+        const header = panel.querySelector(':scope > .panel-header');
+        if (header) {
+          const hr = rel(header), hcs = getComputedStyle(header);
+          parts.push(`<rect x="${hr.x.toFixed(1)}" y="${hr.y.toFixed(1)}" width="${hr.w.toFixed(1)}" height="${hr.h.toFixed(1)}" fill="${hcs.backgroundColor}" clip-path="url(#${clipId})" />`);
+          addText(header, 'start');
+        }
+        parts.push(`<rect x="${pr.x.toFixed(1)}" y="${pr.y.toFixed(1)}" width="${pr.w.toFixed(1)}" height="${pr.h.toFixed(1)}" rx="${rx}" fill="none" stroke="${pcs.borderTopColor}" stroke-width="${parseFloat(pcs.borderTopWidth) || 1.5}" />`);
+      });
+
+      canvas.querySelectorAll('.er-table').forEach((tbl, idx) => {
+        const tr = rel(tbl), tcs = getComputedStyle(tbl), rx = parseFloat(tcs.borderRadius) || 10;
+        const clipId = `tbl-clip-${idx}`;
+        defs.push(`<clipPath id="${clipId}"><rect x="${tr.x.toFixed(1)}" y="${tr.y.toFixed(1)}" width="${tr.w.toFixed(1)}" height="${tr.h.toFixed(1)}" rx="${rx}" /></clipPath>`);
+        parts.push(`<rect x="${tr.x.toFixed(1)}" y="${tr.y.toFixed(1)}" width="${tr.w.toFixed(1)}" height="${tr.h.toFixed(1)}" rx="${rx}" fill="#FFFFFF" filter="url(#card-shadow)" />`);
+        const head = tbl.querySelector('.er-table-head');
+        if (head) {
+          const hr = rel(head), hcs = getComputedStyle(head);
+          parts.push(`<rect x="${hr.x.toFixed(1)}" y="${hr.y.toFixed(1)}" width="${hr.w.toFixed(1)}" height="${hr.h.toFixed(1)}" fill="${hcs.backgroundColor}" clip-path="url(#${clipId})" />`);
+          addText(head.querySelector('.er-table-name'), 'start');
+          addText(head.querySelector('.er-table-cn'), 'end');
+        }
+        tbl.querySelectorAll('.er-field').forEach((row, rIdx, all) => {
+          const rr = rel(row);
+          if (rIdx < all.length - 1) {
+            parts.push(`<line x1="${(tr.x + 10).toFixed(1)}" y1="${(rr.y + rr.h).toFixed(1)}" x2="${(tr.x + tr.w - 10).toFixed(1)}" y2="${(rr.y + rr.h).toFixed(1)}" stroke="#F1F5F9" stroke-width="1" stroke-dasharray="3 3" />`);
+          }
+          const tag = row.querySelector('.key-tag');
+          if (tag) {
+            const kr = rel(tag), kcs = getComputedStyle(tag);
+            if (kcs.backgroundColor && kcs.backgroundColor !== 'rgba(0, 0, 0, 0)') {
+              parts.push(`<rect x="${kr.x.toFixed(1)}" y="${kr.y.toFixed(1)}" width="${kr.w.toFixed(1)}" height="${kr.h.toFixed(1)}" rx="4" fill="${kcs.backgroundColor}" />`);
+            }
+            addText(tag, 'middle');
+          }
+          addText(row.querySelector('.field-name'), 'start');
+          addText(row.querySelector('.field-type'), 'end');
+        });
+        parts.push(`<rect x="${tr.x.toFixed(1)}" y="${tr.y.toFixed(1)}" width="${tr.w.toFixed(1)}" height="${tr.h.toFixed(1)}" rx="${rx}" fill="none" stroke="${tcs.borderTopColor}" stroke-width="1" />`);
+      });
+
+      canvas.querySelectorAll('.diagram-footer').forEach(el => addText(el, 'end'));
+      parts.push(`<g id="exported-connectors">${document.getElementById('connector-layer').innerHTML}</g>`);
+      return `<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">\n<defs>${defs.join('\n')}</defs>\n${parts.join('\n')}\n</svg>`;
+    }
+
+    function downloadBlob(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href = url; a.download = filename;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    document.getElementById('btn-export-svg').addEventListener('click', () => {
+      downloadBlob(new Blob([compilePureSVG()], { type: 'image/svg+xml;charset=utf-8' }), `${DIAGRAM_FILENAME}.svg`);
+    });
+    document.getElementById('btn-export-png').addEventListener('click', () => {
+      const svgText = compilePureSVG();
+      const { width, height } = document.getElementById('diagram-canvas').getBoundingClientRect();
+      const scale = 2;
+      const url = URL.createObjectURL(new Blob([svgText], { type: 'image/svg+xml;charset=utf-8' }));
+      const img = new Image();
+      img.onload = () => {
+        const out = document.createElement('canvas');
+        out.width = Math.ceil(width * scale); out.height = Math.ceil(height * scale);
+        const ctx = out.getContext('2d');
+        ctx.fillStyle = '#FFFFFF'; ctx.fillRect(0, 0, out.width, out.height);
+        ctx.scale(scale, scale); ctx.drawImage(img, 0, 0);
+        URL.revokeObjectURL(url);
+        out.toBlob(blob => downloadBlob(blob, `${DIAGRAM_FILENAME}.png`), 'image/png');
+      };
+      img.src = url;
+    });
+    document.getElementById('btn-print').addEventListener('click', () => window.print());
+
+    if (new URLSearchParams(window.location.search).get('export') === '1') document.body.classList.add('export-mode');
+    window.addEventListener('load', () => {
+      drawConnectors();
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(drawConnectors);
+    });
+    window.addEventListener('resize', drawConnectors);
+  </script>
+</body>
+</html>

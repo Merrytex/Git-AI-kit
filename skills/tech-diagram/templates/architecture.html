@@ -1,0 +1,939 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>分层系统架构图模板</title>
+  <style>
+    :root {
+      --font-sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", "Inter", "Segoe UI", sans-serif;
+      --bg-canvas: #FFFFFF;
+      --text-primary: #0F172A;
+      --text-secondary: #475569;
+      --text-muted: #64748B;
+      --border-default: #CBD5E1;
+      --line-default: #64748B;
+
+      --slate-bg: #F8FAFC;
+      --slate-head: #EEF2F7;
+      --slate-border: #CBD5E1;
+      --slate-title: #1E293B;
+      --slate-badge: #334155;
+
+      --blue-bg: #F0F7FF;
+      --blue-head: #DBEAFE;
+      --blue-border: #93C5FD;
+      --blue-title: #1D4ED8;
+      --blue-badge: #2563EB;
+
+      --teal-bg: #ECFDF5;
+      --teal-head: #C6F6D5;
+      --teal-border: #6EE7B7;
+      --teal-title: #0F766E;
+      --teal-badge: #0F766E;
+
+      --green-bg: #F0FDF4;
+      --green-head: #DCFCE7;
+      --green-border: #86EFAC;
+      --green-title: #15803D;
+      --green-badge: #15803D;
+
+      --amber-bg: #FFFBEB;
+      --amber-head: #FEF3C7;
+      --amber-border: #F59E0B;
+      --amber-title: #B45309;
+      --amber-badge: #B45309;
+
+      --red-bg: #FEF2F2;
+      --red-head: #FEE2E2;
+      --red-border: #FCA5A5;
+      --red-title: #B91C1C;
+      --red-badge: #B91C1C;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: #F1F5F9;
+      font-family: var(--font-sans);
+      color: var(--text-primary);
+      padding: 24px;
+      display: flex;
+      justify-content: center;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .export-toolbar {
+      position: fixed;
+      top: 16px;
+      right: 20px;
+      z-index: 100;
+      display: flex;
+      gap: 8px;
+      background: rgba(255, 255, 255, 0.94);
+      border: 1px solid #CBD5E1;
+      border-radius: 10px;
+      padding: 6px 8px;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.08);
+      backdrop-filter: blur(8px);
+    }
+
+    .export-toolbar button {
+      appearance: none;
+      border: 1px solid #CBD5E1;
+      background: #FFFFFF;
+      color: #1E293B;
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .export-toolbar button:hover {
+      background: #F8FAFC;
+      border-color: #94A3B8;
+    }
+
+    .export-toolbar button.primary {
+      background: #2563EB;
+      border-color: #2563EB;
+      color: #FFFFFF;
+    }
+
+    .export-toolbar button.primary:hover {
+      background: #1D4ED8;
+    }
+
+    #diagram-canvas {
+      position: relative;
+      width: 1380px;
+      background: var(--bg-canvas);
+      border-radius: 12px;
+      padding: 28px 32px 24px;
+      box-shadow: 0 8px 28px rgba(15, 23, 42, 0.06);
+    }
+
+    .diagram-header {
+      text-align: center;
+      margin-bottom: 20px;
+    }
+
+    .diagram-title {
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--text-primary);
+      letter-spacing: 0.02em;
+      line-height: 1.35;
+    }
+
+    .diagram-subtitle {
+      font-size: 12.5px;
+      color: var(--text-muted);
+      margin-top: 6px;
+      line-height: 1.45;
+    }
+
+    .tier-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 48px;
+    }
+
+    .dual-tracks {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 28px;
+      align-items: stretch;
+    }
+
+    .panel {
+      border-radius: 14px;
+      border: 1.5px solid var(--slate-border);
+      background: var(--slate-bg);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .panel-header {
+      padding: 9px 18px;
+      font-size: 13.5px;
+      font-weight: 700;
+      text-align: left;
+      background: var(--slate-head);
+      color: var(--slate-title);
+      border-bottom: 1px solid rgba(15, 23, 42, 0.06);
+    }
+
+    .panel-body {
+      padding: 18px 20px 20px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 36px;
+    }
+
+    .panel.tone-slate { background: var(--slate-bg); border-color: var(--slate-border); }
+    .panel.tone-slate .panel-header { background: var(--slate-head); color: var(--slate-title); }
+
+    .panel.tone-teal { background: var(--teal-bg); border-color: var(--teal-border); }
+    .panel.tone-teal .panel-header { background: var(--teal-head); color: var(--teal-title); }
+
+    .panel.tone-blue { background: var(--blue-bg); border-color: var(--blue-border); }
+    .panel.tone-blue .panel-header { background: var(--blue-head); color: var(--blue-title); }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; }
+    .grid-track-a-bottom { display: grid; grid-template-columns: 1.35fr 1fr; gap: 24px; align-items: stretch; }
+    .grid-track-b-bottom { display: grid; grid-template-columns: 1.5fr 1fr; gap: 20px; align-items: stretch; }
+
+    .card {
+      background: #FFFFFF;
+      border: 1px solid var(--border-default);
+      border-radius: 10px;
+      padding: 14px 16px 12px;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      text-align: center;
+      gap: 6px;
+    }
+
+    .card.highlight-green {
+      background: var(--green-bg);
+      border-color: var(--green-border);
+      border-width: 1.5px;
+    }
+
+    .card.highlight-amber {
+      background: var(--amber-bg);
+      border-color: var(--amber-border);
+      border-width: 1.5px;
+    }
+
+    .card-content {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .card-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--text-primary);
+      line-height: 1.35;
+    }
+
+    .card-line {
+      font-size: 11.5px;
+      color: var(--text-secondary);
+      line-height: 1.5;
+    }
+
+    .card-badge {
+      width: 100%;
+      min-height: 25px;
+      margin-top: 6px;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 3px 10px;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: #FFFFFF;
+      background: var(--slate-badge);
+    }
+
+    .badge-slate { background: var(--slate-badge); }
+    .badge-blue  { background: var(--blue-badge); }
+    .badge-teal  { background: var(--teal-badge); }
+    .badge-green { background: var(--green-badge); }
+    .badge-amber { background: var(--amber-badge); }
+    .badge-red   { background: var(--red-badge); }
+
+    .diagram-footer {
+      margin-top: 16px;
+      text-align: right;
+      font-size: 11px;
+      color: var(--text-muted);
+      line-height: 1.4;
+    }
+
+    #connector-layer {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      overflow: visible;
+    }
+
+    body.export-mode {
+      background: #FFFFFF;
+      padding: 0;
+      display: block;
+    }
+
+    body.export-mode .export-toolbar { display: none !important; }
+    body.export-mode #diagram-canvas { box-shadow: none; border-radius: 0; }
+
+    @media print {
+      body { background: #FFFFFF; padding: 0; }
+      .export-toolbar { display: none !important; }
+      #diagram-canvas { box-shadow: none; border-radius: 0; }
+      * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="export-toolbar" data-export-ignore="true">
+    <button type="button" id="btn-export-svg">导出纯 SVG</button>
+    <button type="button" id="btn-export-png" class="primary">导出 PNG (2×)</button>
+    <button type="button" id="btn-print">打印 / PDF</button>
+  </div>
+
+  <div id="diagram-canvas">
+    <div class="diagram-header">
+      <div class="diagram-title">双轨融合系统架构图（示例模板）</div>
+      <div class="diagram-subtitle">共享主数据与单据层 · 底层账本物理隔离（零侵入存量） · 统一监控看板与财务报表聚合</div>
+    </div>
+
+    <div class="tier-stack">
+      <!-- 第一层：共享基础层 -->
+      <section class="panel tone-slate" id="tier-1">
+        <div class="panel-header">第一层：共享基础主数据与上游单据层（完全复用现有结构）</div>
+        <div class="panel-body">
+          <div class="grid-3">
+            <div class="card" id="t1-c1">
+              <div class="card-content">
+                <div class="card-title">SKU 主数据（item_type）</div>
+                <div class="card-line">SKU + Brand 唯一确定主键 · 允许单 SKU 混用双轨</div>
+                <div class="card-line">支持多产品线属性扩展与统一检索</div>
+              </div>
+            </div>
+            <div class="card" id="t1-c2">
+              <div class="card-content">
+                <div class="card-title">组织与仓储主数据</div>
+                <div class="card-line">全类型仓库 · 库位自动创建与路由规则</div>
+                <div class="card-line">供应商 · 收货公司 · 多租户数据组权限</div>
+              </div>
+            </div>
+            <div class="card" id="t1-c3">
+              <div class="card-content">
+                <div class="card-title">采购单管理（Purchase Order）</div>
+                <div class="card-line">多版本修订（V1/V2+） · 邮件通知与附件导出</div>
+                <div class="card-line">统一收货进度 = 轨道 A 已收 + 轨道 B 已收</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 第二层：左右双轨并列 -->
+      <div class="dual-tracks">
+        <section class="panel tone-teal" id="track-a">
+          <div class="panel-header">轨道 A：现有存量核心体系（保持 0 侵入 · 0 回归风险）</div>
+          <div class="panel-body">
+            <div class="card" id="ta-top">
+              <div class="card-content">
+                <div class="card-title">硬件作业端（三类终端）</div>
+                <div class="card-line">桌面扫描台：登记 / 装箱 / 出库 / 退回 / 批量上架</div>
+                <div class="card-line">通道门：批量收货入库 ｜ 手持机：发货 / 单件上架 / 找货</div>
+              </div>
+              <div class="card-badge badge-slate">现有作业接口保持不变</div>
+            </div>
+
+            <div class="grid-track-a-bottom">
+              <div class="card" id="ta-db">
+                <div class="card-content">
+                  <div class="card-title">单品库存与流水库（PostgreSQL）</div>
+                  <div class="card-line">主状态机表（JSONB 扩展状态）</div>
+                  <div class="card-line">全生命周期不可变快照日志</div>
+                </div>
+                <div class="card-badge badge-teal">单件级精确追踪</div>
+              </div>
+
+              <div class="card highlight-green" id="ta-sync">
+                <div class="card-content">
+                  <div class="card-title">外部商城库存同步</div>
+                  <div class="card-line">按店铺 SKU 匹配绑定仓</div>
+                  <div class="card-line">仅读取存量表（不含新表）</div>
+                </div>
+                <div class="card-badge badge-green">现有同步代码 0 改动</div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel tone-blue" id="track-b">
+          <div class="panel-header">轨道 B：新增批次管理体系（管理后台全流程闭环）</div>
+          <div class="panel-body">
+            <div class="card" id="tb-top">
+              <div class="card-content">
+                <div class="card-title">管理后台作业中心（单笔表单 + Excel 批量导入）</div>
+                <div class="card-line">正向与库内：有 PO 直收 / 无 PO 入库 · 上架移库 · 历史补录</div>
+                <div class="card-line">出库与异常：销售出库 / 调拨 · 退货分流 · 报废丢失 · 撤销</div>
+              </div>
+              <div class="card-badge badge-blue">支持全仓库 · 按 SKU + Brand 唯一定位</div>
+            </div>
+
+            <div class="grid-track-b-bottom">
+              <div class="card" id="tb-db">
+                <div class="card-content">
+                  <div class="card-title">批次库存与不可变流水库</div>
+                  <div class="card-line">批次 × 库位子账本（PO · 币种 · 单价 · 入库日）</div>
+                  <div class="card-line">双时间戳不可变流水支撑任意历史快照</div>
+                </div>
+                <div class="card-badge badge-blue">良品可用库存账本</div>
+              </div>
+
+              <div class="card highlight-amber" id="tb-scrap">
+                <div class="card-content">
+                  <div class="card-title">独立报废隔离台账</div>
+                  <div class="card-line">不可售终态资产独立记账</div>
+                  <div class="card-line">退货不可售 + 仓内转报废</div>
+                </div>
+                <div class="card-badge badge-amber">严格隔离可售资产</div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- 第三层：统一监控与报表层 -->
+      <section class="panel tone-slate" id="tier-3">
+        <div class="panel-header">第三层：统一监控看板、库存分布与财务报表层</div>
+        <div class="panel-body">
+          <div class="grid-4">
+            <div class="card" id="t3-c1">
+              <div class="card-content">
+                <div class="card-title">Dashboard 运营总览</div>
+                <div class="card-line">上排：In Transit / Checked In / Outbound</div>
+                <div class="card-line">下排：Return / Recycle / Scrap</div>
+              </div>
+              <div class="card-badge badge-slate">按选定单仓筛选 · 实时监控</div>
+            </div>
+            <div class="card" id="t3-c2">
+              <div class="card-content">
+                <div class="card-title">Report 综合报表</div>
+                <div class="card-line">顶部核心指标汇总</div>
+                <div class="card-line">多 Tab 明细钻取与异步导出</div>
+              </div>
+              <div class="card-badge badge-slate">全生命周期统计</div>
+            </div>
+            <div class="card" id="t3-c3">
+              <div class="card-content">
+                <div class="card-title">库存库位分布视图</div>
+                <div class="card-line">仓库 × SKU × 库位明细</div>
+                <div class="card-line">合并展示在库分布与邮件导出</div>
+              </div>
+              <div class="card-badge badge-slate">库位级库存分布</div>
+            </div>
+            <div class="card highlight-green" id="t3-c4">
+              <div class="card-content">
+                <div class="card-title">财务库存库龄报表</div>
+                <div class="card-line">按截止日精确回溯历史快照</div>
+                <div class="card-line">双轨同维度自动合并去重</div>
+              </div>
+              <div class="card-badge badge-green">财务对账核心报表</div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <div class="diagram-footer">
+      设计原则：底层双轨物理隔离（绝不污染存量核心表），上层统计与财务报表统一合并，兼顾零回归风险与财务口径一致。
+    </div>
+
+    <svg id="connector-layer" xmlns="http://www.w3.org/2000/svg"></svg>
+  </div>
+
+  <script>
+    const DIAGRAM_FILENAME = 'architecture-diagram';
+
+    const DIAGRAM_CONFIG = {
+      buses: [
+        {
+          sources: [{ el: 'tier-1', side: 'bottom', offset: 50 }],
+          targets: [
+            { el: 'track-a', side: 'top', offset: 50 },
+            { el: 'track-b', side: 'top', offset: 50 }
+          ],
+          label: '共享 SKU / 仓库 / PO 主数据支撑',
+          color: '#64748B'
+        },
+        {
+          sources: [
+            { el: 'track-a', side: 'bottom', offset: 50 },
+            { el: 'track-b', side: 'bottom', offset: 50 }
+          ],
+          targets: [
+            { el: 'tier-3', side: 'top', offset: 38 },
+            { el: 'tier-3', side: 'top', offset: 62 }
+          ],
+          label: '统一数据聚合与历史时间点快照总线（双轨无缝合并）',
+          color: '#64748B'
+        }
+      ],
+      edges: [
+        {
+          from: 'ta-top', to: 'ta-db',
+          fromSide: 'bottom:28', toSide: 'top:50',
+          type: 'solid', color: '#0F766E',
+          label: '单品实时读写', labelOffset: { x: 48, y: 0 }
+        },
+        {
+          from: 'ta-db', to: 'ta-sync',
+          fromSide: 'right:50', toSide: 'left:50',
+          type: 'solid', color: '#15803D'
+        },
+        {
+          from: 'tb-top', to: 'tb-db',
+          fromSide: 'bottom:50', toSide: 'top:50',
+          type: 'solid', color: '#2563EB',
+          bend: 0.52,
+          label: '行锁事务 + FIFO 扣减 / 报废隔离分流', labelStyle: 'pill', labelOffset: { x: 96, y: -1 }
+        },
+        {
+          from: 'tb-top', to: 'tb-scrap',
+          fromSide: 'bottom:50', toSide: 'top:50',
+          type: 'solid', color: '#B45309',
+          bend: 0.52
+        }
+      ]
+    };
+
+    const SVG_NS = 'http://www.w3.org/2000/svg';
+
+    function createSvgEl(tag, attrs = {}) {
+      const el = document.createElementNS(SVG_NS, tag);
+      for (const [k, v] of Object.entries(attrs)) {
+        if (v !== undefined && v !== null) el.setAttribute(k, String(v));
+      }
+      return el;
+    }
+
+    function escapeXml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function parseAnchor(canvasRect, elId, sideSpec = 'bottom') {
+      const el = document.getElementById(elId);
+      if (!el) return null;
+      const r = el.getBoundingClientRect();
+      const [side, pctStr] = String(sideSpec).split(':');
+      const pct = pctStr !== undefined ? Number(pctStr) / 100 : 0.5;
+      const left = r.left - canvasRect.left;
+      const top = r.top - canvasRect.top;
+      if (side === 'top')    return { x: left + r.width * pct, y: top, side };
+      if (side === 'bottom') return { x: left + r.width * pct, y: top + r.height, side };
+      if (side === 'left')   return { x: left, y: top + r.height * pct, side };
+      if (side === 'right')  return { x: left + r.width, y: top + r.height * pct, side };
+      return { x: left + r.width / 2, y: top + r.height / 2, side: 'center' };
+    }
+
+    function resolveCoord(canvasRect, spec, axis) {
+      if (spec === undefined || spec === null) return null;
+      if (typeof spec === 'number') return spec;
+      const anchor = parseAnchor(canvasRect, spec.el, spec.side || (axis === 'x' ? 'right' : 'bottom'));
+      if (!anchor) return null;
+      return (axis === 'x' ? anchor.x : anchor.y) + (spec.delta || 0);
+    }
+
+    function cleanPoints(pts) {
+      const out = [];
+      for (const p of pts) {
+        if (!out.length || Math.hypot(p.x - out[out.length - 1].x, p.y - out[out.length - 1].y) > 0.5) {
+          out.push(p);
+        }
+      }
+      const simplified = [];
+      for (let i = 0; i < out.length; i++) {
+        if (i === 0 || i === out.length - 1) {
+          simplified.push(out[i]);
+          continue;
+        }
+        const a = simplified[simplified.length - 1];
+        const b = out[i];
+        const c = out[i + 1];
+        const collinear = (Math.abs(a.x - b.x) < 0.5 && Math.abs(b.x - c.x) < 0.5) ||
+                          (Math.abs(a.y - b.y) < 0.5 && Math.abs(b.y - c.y) < 0.5);
+        if (!collinear) simplified.push(b);
+      }
+      return simplified;
+    }
+
+    function buildRoundedPath(rawPoints, radius = 6) {
+      const pts = cleanPoints(rawPoints);
+      if (pts.length < 2) return '';
+      let d = `M ${pts[0].x.toFixed(1)} ${pts[0].y.toFixed(1)}`;
+      for (let i = 1; i < pts.length - 1; i++) {
+        const prev = pts[i - 1], curr = pts[i], next = pts[i + 1];
+        const d1 = Math.hypot(curr.x - prev.x, curr.y - prev.y);
+        const d2 = Math.hypot(next.x - curr.x, next.y - curr.y);
+        const r = Math.min(radius, d1 / 2, d2 / 2);
+        const p1x = curr.x - ((curr.x - prev.x) / d1) * r;
+        const p1y = curr.y - ((curr.y - prev.y) / d1) * r;
+        const p2x = curr.x + ((next.x - curr.x) / d2) * r;
+        const p2y = curr.y + ((next.y - curr.y) / d2) * r;
+        d += ` L ${p1x.toFixed(1)} ${p1y.toFixed(1)} Q ${curr.x.toFixed(1)} ${curr.y.toFixed(1)} ${p2x.toFixed(1)} ${p2y.toFixed(1)}`;
+      }
+      const last = pts[pts.length - 1];
+      d += ` L ${last.x.toFixed(1)} ${last.y.toFixed(1)}`;
+      return d;
+    }
+
+    function routeOrthogonal(start, end, edge, canvasRect) {
+      const stub = 14;
+      const bend = edge.bend ?? 0.5;
+      const viaX = resolveCoord(canvasRect, edge.viaX, 'x');
+      const viaY = resolveCoord(canvasRect, edge.viaY, 'y');
+
+      if (viaX !== null) {
+        return [start, { x: viaX, y: start.y }, { x: viaX, y: end.y }, end];
+      }
+      if (viaY !== null) {
+        return [start, { x: start.x, y: viaY }, { x: end.x, y: viaY }, end];
+      }
+
+      const hStart = start.side === 'left' || start.side === 'right';
+      const hEnd = end.side === 'left' || end.side === 'right';
+
+      if (!hStart && !hEnd) {
+        const midY = start.y + (end.y - start.y) * bend;
+        return [start, { x: start.x, y: midY }, { x: end.x, y: midY }, end];
+      }
+      if (hStart && hEnd) {
+        const midX = start.x + (end.x - start.x) * bend;
+        return [start, { x: midX, y: start.y }, { x: midX, y: end.y }, end];
+      }
+      if (!hStart && hEnd) {
+        const outY = start.side === 'bottom' ? Math.max(start.y + stub, end.y) : Math.min(start.y - stub, end.y);
+        if (Math.abs(outY - end.y) < 1) {
+          return [start, { x: start.x, y: end.y }, end];
+        }
+        const entryX = end.side === 'left' ? end.x - stub : end.x + stub;
+        return [start, { x: start.x, y: outY }, { x: entryX, y: outY }, { x: entryX, y: end.y }, end];
+      }
+      const outX = start.side === 'right' ? start.x + stub : start.x - stub;
+      return [start, { x: outX, y: start.y }, { x: outX, y: end.y }, end];
+    }
+
+    function estimateTextWidth(text, fontSize = 11.5) {
+      let w = 0;
+      for (const ch of String(text)) {
+        w += /[\u4e00-\u9fff\u3000-\u303f\uff00-\uffef]/.test(ch) ? fontSize * 1.04 : fontSize * 0.6;
+      }
+      return w;
+    }
+
+    function renderPillLabel(svg, x, y, text) {
+      const fontSize = 11.5;
+      const padX = 14;
+      const w = Math.max(80, estimateTextWidth(text, fontSize) + padX * 2);
+      const h = 24;
+      const g = createSvgEl('g');
+      g.appendChild(createSvgEl('rect', {
+        x: (x - w / 2).toFixed(1),
+        y: (y - h / 2).toFixed(1),
+        width: w.toFixed(1),
+        height: h,
+        rx: 12,
+        fill: '#FFFFFF',
+        stroke: '#CBD5E1',
+        'stroke-width': 1
+      }));
+      const t = createSvgEl('text', {
+        x: x.toFixed(1),
+        y: (y + 0.5).toFixed(1),
+        'text-anchor': 'middle',
+        'dominant-baseline': 'central',
+        fill: '#334155',
+        'font-size': fontSize,
+        'font-weight': 600,
+        'font-family': getComputedStyle(document.body).fontFamily.replace(/"/g, "'")
+      });
+      t.textContent = text;
+      g.appendChild(t);
+      svg.appendChild(g);
+    }
+
+    function renderInlineLabel(svg, x, y, text) {
+      const t = createSvgEl('text', {
+        x: x.toFixed(1),
+        y: y.toFixed(1),
+        'text-anchor': 'middle',
+        'dominant-baseline': 'central',
+        fill: '#475569',
+        'font-size': 11,
+        'font-weight': 500,
+        'paint-order': 'stroke',
+        stroke: '#FFFFFF',
+        'stroke-width': 4,
+        'stroke-linejoin': 'round',
+        'font-family': getComputedStyle(document.body).fontFamily.replace(/"/g, "'")
+      });
+      t.textContent = text;
+      svg.appendChild(t);
+    }
+
+    function drawConnectors() {
+      const canvas = document.getElementById('diagram-canvas');
+      const svg = document.getElementById('connector-layer');
+      const rect = canvas.getBoundingClientRect();
+      svg.setAttribute('viewBox', `0 0 ${rect.width} ${rect.height}`);
+      svg.innerHTML = '';
+
+      const defs = createSvgEl('defs');
+      const markerCache = new Map();
+      function getMarkerId(color) {
+        if (markerCache.has(color)) return markerCache.get(color);
+        const id = 'arrow-' + color.replace(/[^a-zA-Z0-9]/g, '');
+        const marker = createSvgEl('marker', {
+          id,
+          viewBox: '0 0 10 10',
+          refX: 8.5,
+          refY: 5,
+          markerWidth: 6.5,
+          markerHeight: 6.5,
+          orient: 'auto-start-reverse'
+        });
+        marker.appendChild(createSvgEl('path', { d: 'M 1 1.5 L 9 5 L 1 8.5 z', fill: color }));
+        defs.appendChild(marker);
+        markerCache.set(color, id);
+        return id;
+      }
+      svg.appendChild(defs);
+
+      const pathGroup = createSvgEl('g', { class: 'connector-paths' });
+      const labelGroup = createSvgEl('g', { class: 'connector-labels' });
+      svg.appendChild(pathGroup);
+      svg.appendChild(labelGroup);
+
+      for (const bus of DIAGRAM_CONFIG.buses || []) {
+        const color = bus.color || '#64748B';
+        const markerId = getMarkerId(color);
+        const srcs = bus.sources.map(s => parseAnchor(rect, s.el, `${s.side || 'bottom'}:${s.offset ?? 50}`)).filter(Boolean);
+        const tgts = bus.targets.map(t => parseAnchor(rect, t.el, `${t.side || 'top'}:${t.offset ?? 50}`)).filter(Boolean);
+        if (!srcs.length || !tgts.length) continue;
+
+        const maxSrcY = Math.max(...srcs.map(p => p.y));
+        const minTgtY = Math.min(...tgts.map(p => p.y));
+        const busY = bus.busY ?? (maxSrcY + minTgtY) / 2;
+        const allX = [...srcs, ...tgts].map(p => p.x);
+        const minX = Math.min(...allX);
+        const maxX = Math.max(...allX);
+
+        for (const s of srcs) {
+          pathGroup.appendChild(createSvgEl('path', {
+            d: `M ${s.x.toFixed(1)} ${s.y.toFixed(1)} L ${s.x.toFixed(1)} ${busY.toFixed(1)}`,
+            fill: 'none', stroke: color, 'stroke-width': 1.5
+          }));
+        }
+        pathGroup.appendChild(createSvgEl('path', {
+          d: `M ${minX.toFixed(1)} ${busY.toFixed(1)} L ${maxX.toFixed(1)} ${busY.toFixed(1)}`,
+          fill: 'none', stroke: color, 'stroke-width': 1.5
+        }));
+        for (const t of tgts) {
+          pathGroup.appendChild(createSvgEl('path', {
+            d: `M ${t.x.toFixed(1)} ${busY.toFixed(1)} L ${t.x.toFixed(1)} ${(t.y - 2).toFixed(1)}`,
+            fill: 'none', stroke: color, 'stroke-width': 1.5,
+            'marker-end': `url(#${markerId})`
+          }));
+        }
+        if (bus.label) {
+          renderPillLabel(labelGroup, (minX + maxX) / 2, busY, bus.label);
+        }
+      }
+
+      for (const edge of DIAGRAM_CONFIG.edges || []) {
+        const start = parseAnchor(rect, edge.from, edge.fromSide || 'bottom');
+        const end = parseAnchor(rect, edge.to, edge.toSide || 'top');
+        if (!start || !end) continue;
+
+        const color = edge.color || '#64748B';
+        const markerId = getMarkerId(color);
+        const pts = cleanPoints(routeOrthogonal(start, end, edge, rect));
+        const d = buildRoundedPath(pts, 6);
+
+        pathGroup.appendChild(createSvgEl('path', {
+          d,
+          fill: 'none',
+          stroke: color,
+          'stroke-width': 1.5,
+          'stroke-dasharray': edge.type === 'dashed' ? '4 4' : null,
+          'marker-end': `url(#${markerId})`
+        }));
+
+        if (edge.label) {
+          let bestIdx = 0, bestLen = -1;
+          for (let i = 0; i < pts.length - 1; i++) {
+            const len = Math.hypot(pts[i + 1].x - pts[i].x, pts[i + 1].y - pts[i].y);
+            if (len > bestLen) { bestLen = len; bestIdx = i; }
+          }
+          const lx = (pts[bestIdx].x + pts[bestIdx + 1].x) / 2 + (edge.labelOffset?.x || 0);
+          const ly = (pts[bestIdx].y + pts[bestIdx + 1].y) / 2 + (edge.labelOffset?.y || 0);
+          if (edge.labelStyle === 'pill') {
+            renderPillLabel(labelGroup, lx, ly, edge.label);
+          } else {
+            renderInlineLabel(labelGroup, lx, ly, edge.label);
+          }
+        }
+      }
+    }
+
+    function compilePureSVG() {
+      drawConnectors();
+      const canvas = document.getElementById('diagram-canvas');
+      const base = canvas.getBoundingClientRect();
+      const W = Math.ceil(base.width);
+      const H = Math.ceil(base.height);
+      const fontFamily = getComputedStyle(document.body).fontFamily.replace(/"/g, "'");
+      const parts = [];
+      const defs = [
+        `<filter id="card-shadow" x="-5%" y="-5%" width="110%" height="115%">
+          <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#0F172A" flood-opacity="0.05" />
+        </filter>`
+      ];
+
+      function rel(el) {
+        const r = el.getBoundingClientRect();
+        return { x: r.left - base.left, y: r.top - base.top, w: r.width, h: r.height };
+      }
+
+      function addText(el, anchor = 'middle') {
+        const txt = el.textContent.trim();
+        if (!txt) return;
+        const r = rel(el);
+        const cs = getComputedStyle(el);
+        const padLeft = parseFloat(cs.paddingLeft) || 0;
+        const padRight = parseFloat(cs.paddingRight) || 0;
+        let tx = r.x + r.w / 2;
+        if (anchor === 'start') tx = r.x + padLeft;
+        if (anchor === 'end') tx = r.x + r.w - padRight;
+        const ty = r.y + r.h / 2;
+        parts.push(
+          `<text x="${tx.toFixed(1)}" y="${ty.toFixed(1)}" text-anchor="${anchor}" dominant-baseline="central" ` +
+          `font-family="${escapeXml(fontFamily)}" font-size="${cs.fontSize}" font-weight="${cs.fontWeight}" fill="${cs.color}">${escapeXml(txt)}</text>`
+        );
+      }
+
+      parts.push(`<rect x="0" y="0" width="${W}" height="${H}" fill="#FFFFFF" />`);
+
+      canvas.querySelectorAll('.diagram-title, .diagram-subtitle').forEach(el => addText(el, 'middle'));
+
+      canvas.querySelectorAll('.panel').forEach((panel, idx) => {
+        const pr = rel(panel);
+        const pcs = getComputedStyle(panel);
+        const rx = parseFloat(pcs.borderRadius) || 14;
+        const clipId = `panel-clip-${idx}`;
+        defs.push(`<clipPath id="${clipId}"><rect x="${pr.x.toFixed(1)}" y="${pr.y.toFixed(1)}" width="${pr.w.toFixed(1)}" height="${pr.h.toFixed(1)}" rx="${rx}" /></clipPath>`);
+        parts.push(`<rect x="${pr.x.toFixed(1)}" y="${pr.y.toFixed(1)}" width="${pr.w.toFixed(1)}" height="${pr.h.toFixed(1)}" rx="${rx}" fill="${pcs.backgroundColor}" />`);
+
+        const header = panel.querySelector(':scope > .panel-header');
+        if (header) {
+          const hr = rel(header);
+          const hcs = getComputedStyle(header);
+          parts.push(`<rect x="${hr.x.toFixed(1)}" y="${hr.y.toFixed(1)}" width="${hr.w.toFixed(1)}" height="${hr.h.toFixed(1)}" fill="${hcs.backgroundColor}" clip-path="url(#${clipId})" />`);
+          parts.push(`<line x1="${pr.x.toFixed(1)}" y1="${(hr.y + hr.h).toFixed(1)}" x2="${(pr.x + pr.w).toFixed(1)}" y2="${(hr.y + hr.h).toFixed(1)}" stroke="rgba(15,23,42,0.06)" stroke-width="1" />`);
+          addText(header, 'start');
+        }
+        parts.push(`<rect x="${pr.x.toFixed(1)}" y="${pr.y.toFixed(1)}" width="${pr.w.toFixed(1)}" height="${pr.h.toFixed(1)}" rx="${rx}" fill="none" stroke="${pcs.borderTopColor}" stroke-width="${parseFloat(pcs.borderTopWidth) || 1.5}" />`);
+      });
+
+      canvas.querySelectorAll('.card').forEach(card => {
+        const cr = rel(card);
+        const ccs = getComputedStyle(card);
+        const rx = parseFloat(ccs.borderRadius) || 10;
+        parts.push(
+          `<rect x="${cr.x.toFixed(1)}" y="${cr.y.toFixed(1)}" width="${cr.w.toFixed(1)}" height="${cr.h.toFixed(1)}" rx="${rx}" ` +
+          `fill="${ccs.backgroundColor}" stroke="${ccs.borderTopColor}" stroke-width="${parseFloat(ccs.borderTopWidth) || 1}" filter="url(#card-shadow)" />`
+        );
+        card.querySelectorAll('.card-title, .card-line').forEach(el => addText(el, 'middle'));
+        const badge = card.querySelector('.card-badge');
+        if (badge) {
+          const br = rel(badge);
+          const bcs = getComputedStyle(badge);
+          const brx = parseFloat(bcs.borderRadius) || 6;
+          parts.push(`<rect x="${br.x.toFixed(1)}" y="${br.y.toFixed(1)}" width="${br.w.toFixed(1)}" height="${br.h.toFixed(1)}" rx="${brx}" fill="${bcs.backgroundColor}" />`);
+          addText(badge, 'middle');
+        }
+      });
+
+      canvas.querySelectorAll('.diagram-footer').forEach(el => addText(el, 'end'));
+
+      const connectorLayer = document.getElementById('connector-layer');
+      parts.push(`<g id="exported-connectors">${connectorLayer.innerHTML}</g>`);
+
+      return `<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">\n<defs>${defs.join('\n')}</defs>\n${parts.join('\n')}\n</svg>`;
+    }
+
+    function downloadBlob(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    document.getElementById('btn-export-svg').addEventListener('click', () => {
+      const svgText = compilePureSVG();
+      downloadBlob(new Blob([svgText], { type: 'image/svg+xml;charset=utf-8' }), `${DIAGRAM_FILENAME}.svg`);
+    });
+
+    document.getElementById('btn-export-png').addEventListener('click', () => {
+      const svgText = compilePureSVG();
+      const canvasEl = document.getElementById('diagram-canvas');
+      const { width, height } = canvasEl.getBoundingClientRect();
+      const scale = 2;
+      const svgBlob = new Blob([svgText], { type: 'image/svg+xml;charset=utf-8' });
+      const url = URL.createObjectURL(svgBlob);
+      const img = new Image();
+      img.onload = () => {
+        const out = document.createElement('canvas');
+        out.width = Math.ceil(width * scale);
+        out.height = Math.ceil(height * scale);
+        const ctx = out.getContext('2d');
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(0, 0, out.width, out.height);
+        ctx.scale(scale, scale);
+        ctx.drawImage(img, 0, 0);
+        URL.revokeObjectURL(url);
+        out.toBlob(blob => downloadBlob(blob, `${DIAGRAM_FILENAME}.png`), 'image/png');
+      };
+      img.src = url;
+    });
+
+    document.getElementById('btn-print').addEventListener('click', () => window.print());
+
+    if (new URLSearchParams(window.location.search).get('export') === '1') {
+      document.body.classList.add('export-mode');
+    }
+
+    window.addEventListener('load', () => {
+      drawConnectors();
+      if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(drawConnectors);
+      }
+    });
+    window.addEventListener('resize', drawConnectors);
+  </script>
+</body>
+</html>

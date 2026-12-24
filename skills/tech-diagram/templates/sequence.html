@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>时序交互图模板</title>
+  <style>
+    :root {
+      --font-sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", "Inter", "Segoe UI", sans-serif;
+      --bg-canvas: #FFFFFF;
+      --text-primary: #0F172A;
+      --text-secondary: #475569;
+      --text-muted: #64748B;
+      --border-default: #CBD5E1;
+
+      --badge-slate: #334155;
+      --badge-blue:  #2563EB;
+      --badge-teal:  #0F766E;
+      --badge-green: #15803D;
+      --badge-amber: #B45309;
+      --badge-red:   #B91C1C;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: #F1F5F9;
+      font-family: var(--font-sans);
+      color: var(--text-primary);
+      padding: 24px;
+      display: flex;
+      justify-content: center;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .export-toolbar {
+      position: fixed; top: 16px; right: 20px; z-index: 100;
+      display: flex; gap: 8px;
+      background: rgba(255, 255, 255, 0.94);
+      border: 1px solid #CBD5E1; border-radius: 10px; padding: 6px 8px;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.08);
+      backdrop-filter: blur(8px);
+    }
+    .export-toolbar button {
+      appearance: none; border: 1px solid #CBD5E1; background: #FFFFFF; color: #1E293B;
+      font-family: var(--font-sans); font-size: 12px; font-weight: 600;
+      padding: 6px 12px; border-radius: 7px; cursor: pointer;
+    }
+    .export-toolbar button:hover { background: #F8FAFC; border-color: #94A3B8; }
+    .export-toolbar button.primary { background: #2563EB; border-color: #2563EB; color: #FFFFFF; }
+    .export-toolbar button.primary:hover { background: #1D4ED8; }
+
+    #diagram-canvas {
+      position: relative;
+      width: 1380px;
+      background: var(--bg-canvas);
+      border-radius: 12px;
+      padding: 28px 32px 22px;
+      box-shadow: 0 8px 28px rgba(15, 23, 42, 0.06);
+    }
+
+    .diagram-header { text-align: center; margin-bottom: 22px; }
+    .diagram-title { font-size: 22px; font-weight: 700; color: var(--text-primary); letter-spacing: 0.02em; }
+    .diagram-subtitle { font-size: 12.5px; color: var(--text-muted); margin-top: 6px; }
+
+    .participants-row {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 24px;
+      position: relative;
+      z-index: 2;
+    }
+
+    .card {
+      background: #FFFFFF;
+      border: 1px solid var(--border-default);
+      border-radius: 10px;
+      padding: 12px 14px 10px;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+      display: flex; flex-direction: column; align-items: center; text-align: center; gap: 4px;
+    }
+    .card-title { font-size: 13.5px; font-weight: 700; color: var(--text-primary); }
+    .card-line { font-size: 11px; color: var(--text-muted); }
+    .card-badge {
+      width: 100%; min-height: 24px; margin-top: 5px; border-radius: 6px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 11px; font-weight: 600; color: #FFFFFF; background: var(--badge-slate);
+    }
+    .badge-slate { background: var(--badge-slate); }
+    .badge-blue  { background: var(--badge-blue); }
+    .badge-teal  { background: var(--badge-teal); }
+    .badge-green { background: var(--badge-green); }
+    .badge-amber { background: var(--badge-amber); }
+    .badge-red   { background: var(--badge-red); }
+
+    #sequence-stage {
+      position: relative;
+      width: 100%;
+      margin-top: 8px;
+      min-height: 540px;
+    }
+
+    #connector-layer {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      overflow: visible;
+    }
+
+    .diagram-footer {
+      margin-top: 14px;
+      text-align: right;
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    body.export-mode { background: #FFFFFF; padding: 0; display: block; }
+    body.export-mode .export-toolbar { display: none !important; }
+    body.export-mode #diagram-canvas { box-shadow: none; border-radius: 0; }
+
+    @media print {
+      body { background: #FFFFFF; padding: 0; }
+      .export-toolbar { display: none !important; }
+      #diagram-canvas { box-shadow: none; border-radius: 0; }
+      * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="export-toolbar" data-export-ignore="true">
+    <button type="button" id="btn-export-svg">导出纯 SVG</button>
+    <button type="button" id="btn-export-png" class="primary">导出 PNG (2×)</button>
+    <button type="button" id="btn-print">打印 / PDF</button>
+  </div>
+
+  <div id="diagram-canvas">
+    <div class="diagram-header">
+      <div class="diagram-title">订单支付与异步回调幂等时序交互图（示例模板）</div>
+      <div class="diagram-subtitle">实线表示同步请求 / 核心写操作 · 虚线表示异步回调 / 返回结果 · 左侧色带划分关键事务阶段</div>
+    </div>
+
+    <div class="participants-row">
+      <div class="card" id="p-client">
+        <div class="card-title">前端商城 / 小程序</div>
+        <div class="card-line">用户下单与支付结果轮询</div>
+        <div class="card-badge badge-green">Storefront UI</div>
+      </div>
+      <div class="card" id="p-oms">
+        <div class="card-title">订单服务（OMS）</div>
+        <div class="card-line">状态机推进 · 幂等控制</div>
+        <div class="card-badge badge-blue">Order Service</div>
+      </div>
+      <div class="card" id="p-inv">
+        <div class="card-title">库存服务（WMS）</div>
+        <div class="card-line">行锁预占 · 扣减与释放</div>
+        <div class="card-badge badge-teal">Inventory Service</div>
+      </div>
+      <div class="card" id="p-pay">
+        <div class="card-title">第三方支付网关</div>
+        <div class="card-line">收单扣款 · Webhook 回调</div>
+        <div class="card-badge badge-red">Stripe / Payment</div>
+      </div>
+      <div class="card" id="p-mq">
+        <div class="card-title">事件总线与通知</div>
+        <div class="card-line">履约派单 · 邮件 / 短信</div>
+        <div class="card-badge badge-slate">MQ / Notification</div>
+      </div>
+    </div>
+
+    <div id="sequence-stage"></div>
+
+    <div class="diagram-footer">
+      说明：所有 Webhook 回调均基于 out_trade_no + event_id 唯一键做幂等去重，重复投递直接返回 200 OK，避免重复扣减库存。
+    </div>
+
+    <svg id="connector-layer" xmlns="http://www.w3.org/2000/svg"></svg>
+  </div>
+
+  <script>
+    const DIAGRAM_FILENAME = 'sequence-diagram';
+
+    const DIAGRAM_CONFIG = {
+      participants: ['p-client', 'p-oms', 'p-inv', 'p-pay', 'p-mq'],
+      rowHeight: 54,
+      groups: [
+        { title: '阶段一：下单预占与拉起支付', startRow: 0, endRow: 3, fill: '#F8FAFC', stroke: '#CBD5E1', badgeFill: '#334155' },
+        { title: '阶段二：支付回调与幂等落账', startRow: 4, endRow: 7, fill: '#F0F7FF', stroke: '#93C5FD', badgeFill: '#2563EB' },
+        { title: '阶段三：履约下发与前端通知', startRow: 8, endRow: 10, fill: '#ECFDF5', stroke: '#6EE7B7', badgeFill: '#0F766E' }
+      ],
+      steps: [
+        { from: 'p-client', to: 'p-oms', label: 'POST /orders 提交下单（携带 Idempotency-Key）', type: 'solid', color: '#2563EB' },
+        { from: 'p-oms', to: 'p-inv', label: '预占可售库存（FOR UPDATE 行锁 · 15m TTL）', type: 'solid', color: '#0F766E' },
+        { from: 'p-inv', to: 'p-oms', label: '返回库存锁定凭证 lock_token', type: 'dashed', color: '#0F766E' },
+        { from: 'p-oms', to: 'p-pay', label: '创建支付意图 PaymentIntent，返回 client_secret 给前端', type: 'solid', color: '#B91C1C' },
+        { from: 'p-client', to: 'p-pay', label: '用户完成 3DS 验证与扣款授权', type: 'solid', color: '#15803D' },
+        { from: 'p-pay', to: 'p-oms', label: 'Webhook 异步推送 payment_intent.succeeded', type: 'dashed', color: '#B91C1C' },
+        { from: 'p-oms', to: 'p-oms', label: '验签 + event_id 幂等判重 + 状态推进为 PAID', type: 'solid', color: '#2563EB' },
+        { from: 'p-oms', to: 'p-pay', label: '立即响应 HTTP 200 OK（阻断无效重试）', type: 'dashed', color: '#64748B' },
+        { from: 'p-oms', to: 'p-inv', label: '确认实扣库存（预占转实扣）', type: 'solid', color: '#0F766E' },
+        { from: 'p-oms', to: 'p-mq', label: '发布 OrderPaid 事件（驱动 WMS 拣货 & 邮件通知）', type: 'solid', color: '#334155' },
+        { from: 'p-oms', to: 'p-client', label: 'SSE / 轮询返回支付成功与预计发货时间', type: 'dashed', color: '#15803D' }
+      ]
+    };
+
+    const SVG_NS = 'http://www.w3.org/2000/svg';
+
+    function createSvgEl(tag, attrs = {}) {
+      const el = document.createElementNS(SVG_NS, tag);
+      for (const [k, v] of Object.entries(attrs)) {
+        if (v !== undefined && v !== null) el.setAttribute(k, String(v));
+      }
+      return el;
+    }
+
+    function escapeXml(str) {
+      return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function estimateTextWidth(text, fontSize = 11) {
+      let w = 0;
+      for (const ch of String(text)) {
+        w += /[\u4e00-\u9fff\u3000-\u303f\uff00-\uffef]/.test(ch) ? fontSize * 1.04 : fontSize * 0.6;
+      }
+      return w;
+    }
+
+    function drawConnectors() {
+      const canvas = document.getElementById('diagram-canvas');
+      const stage = document.getElementById('sequence-stage');
+      const svg = document.getElementById('connector-layer');
+      const steps = DIAGRAM_CONFIG.steps || [];
+      const rowH = DIAGRAM_CONFIG.rowHeight || 54;
+      const topPad = 36;
+      const bottomPad = 24;
+      const stageHeight = topPad + steps.length * rowH + bottomPad;
+      stage.style.height = `${stageHeight}px`;
+
+      const rect = canvas.getBoundingClientRect();
+      const stageRect = stage.getBoundingClientRect();
+      const stageTop = stageRect.top - rect.top;
+      const stageLeft = stageRect.left - rect.left;
+      const stageWidth = stageRect.width;
+
+      svg.setAttribute('viewBox', `0 0 ${rect.width} ${rect.height}`);
+      svg.innerHTML = '';
+
+      const defs = createSvgEl('defs');
+      const markerCache = new Map();
+      function getMarkerId(color) {
+        if (markerCache.has(color)) return markerCache.get(color);
+        const id = 'arrow-' + color.replace(/[^a-zA-Z0-9]/g, '');
+        const marker = createSvgEl('marker', {
+          id, viewBox: '0 0 10 10', refX: 8.5, refY: 5,
+          markerWidth: 6.5, markerHeight: 6.5, orient: 'auto-start-reverse'
+        });
+        marker.appendChild(createSvgEl('path', { d: 'M 1 1.5 L 9 5 L 1 8.5 z', fill: color }));
+        defs.appendChild(marker);
+        markerCache.set(color, id);
+        return id;
+      }
+      svg.appendChild(defs);
+
+      const ff = getComputedStyle(document.body).fontFamily.replace(/"/g, "'");
+      const bgGroup = createSvgEl('g', { class: 'seq-groups' });
+      const lineGroup = createSvgEl('g', { class: 'seq-lifelines' });
+      const msgGroup = createSvgEl('g', { class: 'seq-messages' });
+      const labelGroup = createSvgEl('g', { class: 'seq-labels' });
+      svg.appendChild(bgGroup);
+      svg.appendChild(lineGroup);
+      svg.appendChild(msgGroup);
+      svg.appendChild(labelGroup);
+
+      // Phase background bands
+      for (const grp of DIAGRAM_CONFIG.groups || []) {
+        const y1 = stageTop + topPad + grp.startRow * rowH - 22;
+        const y2 = stageTop + topPad + (grp.endRow + 1) * rowH - 18;
+        bgGroup.appendChild(createSvgEl('rect', {
+          x: stageLeft.toFixed(1), y: y1.toFixed(1),
+          width: stageWidth.toFixed(1), height: (y2 - y1).toFixed(1),
+          rx: 10, fill: grp.fill || '#F8FAFC', stroke: grp.stroke || '#CBD5E1', 'stroke-width': 1
+        }));
+        const bw = estimateTextWidth(grp.title, 11) + 20;
+        bgGroup.appendChild(createSvgEl('rect', {
+          x: (stageLeft + 10).toFixed(1), y: (y1 - 10).toFixed(1),
+          width: bw.toFixed(1), height: 20, rx: 6, fill: grp.badgeFill || '#334155'
+        }));
+        const bt = createSvgEl('text', {
+          x: (stageLeft + 10 + bw / 2).toFixed(1), y: y1.toFixed(1),
+          'text-anchor': 'middle', 'dominant-baseline': 'central',
+          fill: '#FFFFFF', 'font-size': 11, 'font-weight': 600, 'font-family': ff
+        });
+        bt.textContent = grp.title;
+        bgGroup.appendChild(bt);
+      }
+
+      // Participant X centers & dashed lifelines
+      const centers = {};
+      const lifelineBottom = stageTop + topPad + steps.length * rowH - 18;
+      for (const pid of DIAGRAM_CONFIG.participants || []) {
+        const el = document.getElementById(pid);
+        if (!el) continue;
+        const pr = el.getBoundingClientRect();
+        const cx = pr.left - rect.left + pr.width / 2;
+        const cyStart = pr.bottom - rect.top;
+        centers[pid] = cx;
+        lineGroup.appendChild(createSvgEl('line', {
+          x1: cx.toFixed(1), y1: cyStart.toFixed(1),
+          x2: cx.toFixed(1), y2: lifelineBottom.toFixed(1),
+          stroke: '#CBD5E1', 'stroke-width': 1.5, 'stroke-dasharray': '5 5'
+        }));
+      }
+
+      // Sequence messages
+      steps.forEach((step, idx) => {
+        const x1 = centers[step.from];
+        const x2 = centers[step.to];
+        if (x1 === undefined || x2 === undefined) return;
+        const y = stageTop + topPad + idx * rowH + 10;
+        const color = step.color || '#64748B';
+        const markerId = getMarkerId(color);
+
+        if (step.from === step.to) {
+          const loopW = 54, loopH = 22;
+          const d = `M ${x1.toFixed(1)} ${(y - 8).toFixed(1)} L ${(x1 + loopW).toFixed(1)} ${(y - 8).toFixed(1)} ` +
+                    `Q ${(x1 + loopW + 6).toFixed(1)} ${(y - 8).toFixed(1)} ${(x1 + loopW + 6).toFixed(1)} ${(y - 2).toFixed(1)} ` +
+                    `L ${(x1 + loopW + 6).toFixed(1)} ${(y + loopH - 6).toFixed(1)} ` +
+                    `Q ${(x1 + loopW + 6).toFixed(1)} ${(y + loopH).toFixed(1)} ${(x1 + loopW).toFixed(1)} ${(y + loopH).toFixed(1)} ` +
+                    `L ${(x1 + 3).toFixed(1)} ${(y + loopH).toFixed(1)}`;
+          msgGroup.appendChild(createSvgEl('path', {
+            d, fill: 'none', stroke: color, 'stroke-width': 1.5,
+            'stroke-dasharray': step.type === 'dashed' ? '4 4' : null,
+            'marker-end': `url(#${markerId})`
+          }));
+
+          // Step circle badge + text to the right
+          const bx = x1 + loopW + 22;
+          const by = y + 6;
+          labelGroup.appendChild(createSvgEl('circle', { cx: bx.toFixed(1), cy: by.toFixed(1), r: 9, fill: color }));
+          const num = createSvgEl('text', {
+            x: bx.toFixed(1), y: (by + 0.5).toFixed(1), 'text-anchor': 'middle', 'dominant-baseline': 'central',
+            fill: '#FFFFFF', 'font-size': 10, 'font-weight': 700, 'font-family': ff
+          });
+          num.textContent = String(idx + 1);
+          labelGroup.appendChild(num);
+
+          const txt = createSvgEl('text', {
+            x: (bx + 14).toFixed(1), y: by.toFixed(1), 'text-anchor': 'start', 'dominant-baseline': 'central',
+            fill: '#1E293B', 'font-size': 11.5, 'font-weight': 500,
+            'paint-order': 'stroke', stroke: '#FFFFFF', 'stroke-width': 4, 'font-family': ff
+          });
+          txt.textContent = step.label;
+          labelGroup.appendChild(txt);
+        } else {
+          const dir = x2 > x1 ? 1 : -1;
+          const endX = x2 - dir * 3;
+          msgGroup.appendChild(createSvgEl('line', {
+            x1: x1.toFixed(1), y1: y.toFixed(1), x2: endX.toFixed(1), y2: y.toFixed(1),
+            stroke: color, 'stroke-width': 1.6,
+            'stroke-dasharray': step.type === 'dashed' ? '5 4' : null,
+            'marker-end': `url(#${markerId})`
+          }));
+          msgGroup.appendChild(createSvgEl('circle', { cx: x1.toFixed(1), cy: y.toFixed(1), r: 3.2, fill: color }));
+
+          const midX = (x1 + x2) / 2;
+          const labelY = y - 12;
+          const tw = estimateTextWidth(step.label, 11.5);
+          const bx = midX - tw / 2 - 14;
+          labelGroup.appendChild(createSvgEl('circle', { cx: bx.toFixed(1), cy: labelY.toFixed(1), r: 8.5, fill: color }));
+          const num = createSvgEl('text', {
+            x: bx.toFixed(1), y: (labelY + 0.5).toFixed(1), 'text-anchor': 'middle', 'dominant-baseline': 'central',
+            fill: '#FFFFFF', 'font-size': 10, 'font-weight': 700, 'font-family': ff
+          });
+          num.textContent = String(idx + 1);
+          labelGroup.appendChild(num);
+
+          const txt = createSvgEl('text', {
+            x: (midX + 6).toFixed(1), y: labelY.toFixed(1), 'text-anchor': 'middle', 'dominant-baseline': 'central',
+            fill: '#1E293B', 'font-size': 11.5, 'font-weight': 500,
+            'paint-order': 'stroke', stroke: '#FFFFFF', 'stroke-width': 4, 'stroke-linejoin': 'round', 'font-family': ff
+          });
+          txt.textContent = step.label;
+          labelGroup.appendChild(txt);
+        }
+      });
+    }
+
+    function compilePureSVG() {
+      drawConnectors();
+      const canvas = document.getElementById('diagram-canvas');
+      const base = canvas.getBoundingClientRect();
+      const W = Math.ceil(base.width), H = Math.ceil(base.height);
+      const ff = getComputedStyle(document.body).fontFamily.replace(/"/g, "'");
+      const parts = [`<rect x="0" y="0" width="${W}" height="${H}" fill="#FFFFFF" />`];
+      const defs = [
+        `<filter id="card-shadow" x="-5%" y="-5%" width="110%" height="115%">
+          <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#0F172A" flood-opacity="0.05" />
+        </filter>`
+      ];
+
+      const rel = el => { const r = el.getBoundingClientRect(); return { x: r.left - base.left, y: r.top - base.top, w: r.width, h: r.height }; };
+      const addText = (el, anchor = 'middle') => {
+        const txt = el.textContent.trim();
+        if (!txt) return;
+        const r = rel(el), cs = getComputedStyle(el);
+        const tx = anchor === 'end' ? r.x + r.w : r.x + r.w / 2;
+        parts.push(`<text x="${tx.toFixed(1)}" y="${(r.y + r.h / 2).toFixed(1)}" text-anchor="${anchor}" dominant-baseline="central" font-family="${escapeXml(ff)}" font-size="${cs.fontSize}" font-weight="${cs.fontWeight}" fill="${cs.color}">${escapeXml(txt)}</text>`);
+      };
+
+      canvas.querySelectorAll('.diagram-title, .diagram-subtitle').forEach(el => addText(el, 'middle'));
+
+      const connectorLayer = document.getElementById('connector-layer');
+      parts.push(`<g id="exported-sequence">${connectorLayer.innerHTML}</g>`);
+
+      canvas.querySelectorAll('.card').forEach(card => {
+        const cr = rel(card), ccs = getComputedStyle(card);
+        parts.push(`<rect x="${cr.x.toFixed(1)}" y="${cr.y.toFixed(1)}" width="${cr.w.toFixed(1)}" height="${cr.h.toFixed(1)}" rx="${parseFloat(ccs.borderRadius) || 10}" fill="${ccs.backgroundColor}" stroke="${ccs.borderTopColor}" stroke-width="1" filter="url(#card-shadow)" />`);
+        card.querySelectorAll('.card-title, .card-line').forEach(el => addText(el, 'middle'));
+        const badge = card.querySelector('.card-badge');
+        if (badge) {
+          const br = rel(badge), bcs = getComputedStyle(badge);
+          parts.push(`<rect x="${br.x.toFixed(1)}" y="${br.y.toFixed(1)}" width="${br.w.toFixed(1)}" height="${br.h.toFixed(1)}" rx="${parseFloat(bcs.borderRadius) || 6}" fill="${bcs.backgroundColor}" />`);
+          addText(badge, 'middle');
+        }
+      });
+
+      canvas.querySelectorAll('.diagram-footer').forEach(el => addText(el, 'end'));
+      return `<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">\n<defs>${defs.join('\n')}</defs>\n${parts.join('\n')}\n</svg>`;
+    }
+
+    function downloadBlob(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = filename;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    document.getElementById('btn-export-svg').addEventListener('click', () => {
+      downloadBlob(new Blob([compilePureSVG()], { type: 'image/svg+xml;charset=utf-8' }), `${DIAGRAM_FILENAME}.svg`);
+    });
+    document.getElementById('btn-export-png').addEventListener('click', () => {
+      const svgText = compilePureSVG();
+      const { width, height } = document.getElementById('diagram-canvas').getBoundingClientRect();
+      const scale = 2;
+      const url = URL.createObjectURL(new Blob([svgText], { type: 'image/svg+xml;charset=utf-8' }));
+      const img = new Image();
+      img.onload = () => {
+        const out = document.createElement('canvas');
+        out.width = Math.ceil(width * scale); out.height = Math.ceil(height * scale);
+        const ctx = out.getContext('2d');
+        ctx.fillStyle = '#FFFFFF'; ctx.fillRect(0, 0, out.width, out.height);
+        ctx.scale(scale, scale); ctx.drawImage(img, 0, 0);
+        URL.revokeObjectURL(url);
+        out.toBlob(blob => downloadBlob(blob, `${DIAGRAM_FILENAME}.png`), 'image/png');
+      };
+      img.src = url;
+    });
+    document.getElementById('btn-print').addEventListener('click', () => window.print());
+
+    if (new URLSearchParams(window.location.search).get('export') === '1') {
+      document.body.classList.add('export-mode');
+    }
+    window.addEventListener('load', () => {
+      drawConnectors();
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(drawConnectors);
+    });
+    window.addEventListener('resize', drawConnectors);
+  </script>
+</body>
+</html>

@@ -1,0 +1,755 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>跨职能泳道流程图模板</title>
+  <style>
+    :root {
+      --font-sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", "Inter", "Segoe UI", sans-serif;
+      --bg-canvas: #FFFFFF;
+      --text-primary: #0F172A;
+      --text-secondary: #475569;
+      --text-muted: #64748B;
+      --border-default: #CBD5E1;
+      --grid-line: #E2E8F0;
+      --head-bg: #F1F5F9;
+      --stage-green: #15803D;
+
+      --badge-slate: #334155;
+      --badge-blue:  #2563EB;
+      --badge-teal:  #0F766E;
+      --badge-green: #15803D;
+      --badge-amber: #B45309;
+      --badge-red:   #B91C1C;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: #F1F5F9;
+      font-family: var(--font-sans);
+      color: var(--text-primary);
+      padding: 24px;
+      display: flex;
+      justify-content: center;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .export-toolbar {
+      position: fixed;
+      top: 16px;
+      right: 20px;
+      z-index: 100;
+      display: flex;
+      gap: 8px;
+      background: rgba(255, 255, 255, 0.94);
+      border: 1px solid #CBD5E1;
+      border-radius: 10px;
+      padding: 6px 8px;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.08);
+      backdrop-filter: blur(8px);
+    }
+
+    .export-toolbar button {
+      appearance: none;
+      border: 1px solid #CBD5E1;
+      background: #FFFFFF;
+      color: #1E293B;
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 7px;
+      cursor: pointer;
+    }
+
+    .export-toolbar button:hover { background: #F8FAFC; border-color: #94A3B8; }
+    .export-toolbar button.primary { background: #2563EB; border-color: #2563EB; color: #FFFFFF; }
+    .export-toolbar button.primary:hover { background: #1D4ED8; }
+
+    #diagram-canvas {
+      position: relative;
+      width: 1380px;
+      background: var(--bg-canvas);
+      border-radius: 12px;
+      padding: 26px 24px 20px;
+      box-shadow: 0 8px 28px rgba(15, 23, 42, 0.06);
+    }
+
+    .diagram-header {
+      text-align: center;
+      margin-bottom: 18px;
+    }
+
+    .diagram-title {
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--text-primary);
+      letter-spacing: 0.02em;
+    }
+
+    .swimlane-table {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+    }
+
+    .swimlane-table col.col-stage { width: 108px; }
+    .swimlane-table col.col-lane  { width: auto; }
+
+    .swimlane-table thead th {
+      background: var(--head-bg);
+      color: #1E293B;
+      font-size: 13px;
+      font-weight: 700;
+      text-align: center;
+      padding: 12px 10px;
+      border-bottom: 1px solid #E2E8F0;
+      border-right: 1px dashed var(--grid-line);
+    }
+
+    .swimlane-table thead th:last-child { border-right: none; }
+
+    .swimlane-table tbody td {
+      vertical-align: middle;
+      padding: 20px 20px;
+      border-bottom: 1px dashed var(--grid-line);
+      border-right: 1px dashed var(--grid-line);
+      background: #FFFFFF;
+    }
+
+    .swimlane-table tbody td:nth-child(even) { background: #FAFBFD; }
+    .swimlane-table tbody td:last-child { border-right: none; }
+    .swimlane-table tbody tr:last-child td { border-bottom: 1px solid #E2E8F0; }
+
+    .swimlane-table tbody td.valign-top { vertical-align: top; }
+    .swimlane-table tbody td.valign-bottom { vertical-align: bottom; }
+
+    .stage-cell {
+      text-align: center;
+      padding: 16px 8px !important;
+      background: #FFFFFF !important;
+    }
+
+    .stage-label {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--stage-green);
+      line-height: 1.4;
+    }
+
+    .cell-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 28px;
+      align-items: center;
+    }
+
+    .card {
+      width: 100%;
+      max-width: 210px;
+      margin: 0 auto;
+      background: #FFFFFF;
+      border: 1px solid var(--border-default);
+      border-radius: 9px;
+      padding: 11px 12px 10px;
+      box-shadow: 0 2px 5px rgba(15, 23, 42, 0.04);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 4px;
+    }
+
+    .card-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-primary);
+      line-height: 1.35;
+    }
+
+    .card-line {
+      font-size: 11px;
+      color: var(--text-muted);
+      line-height: 1.4;
+    }
+
+    .card-badge {
+      width: 100%;
+      min-height: 23px;
+      margin-top: 5px;
+      border-radius: 5px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2px 8px;
+      font-size: 11px;
+      font-weight: 600;
+      color: #FFFFFF;
+      background: var(--badge-slate);
+    }
+
+    .badge-slate { background: var(--badge-slate); }
+    .badge-blue  { background: var(--badge-blue); }
+    .badge-teal  { background: var(--badge-teal); }
+    .badge-green { background: var(--badge-green); }
+    .badge-amber { background: var(--badge-amber); }
+    .badge-red   { background: var(--badge-red); }
+
+    .diagram-footer {
+      margin-top: 14px;
+      text-align: right;
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    #connector-layer {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      overflow: visible;
+    }
+
+    body.export-mode {
+      background: #FFFFFF;
+      padding: 0;
+      display: block;
+    }
+
+    body.export-mode .export-toolbar { display: none !important; }
+    body.export-mode #diagram-canvas { box-shadow: none; border-radius: 0; }
+
+    @media print {
+      body { background: #FFFFFF; padding: 0; }
+      .export-toolbar { display: none !important; }
+      #diagram-canvas { box-shadow: none; border-radius: 0; }
+      * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="export-toolbar" data-export-ignore="true">
+    <button type="button" id="btn-export-svg">导出纯 SVG</button>
+    <button type="button" id="btn-export-png" class="primary">导出 PNG (2×)</button>
+    <button type="button" id="btn-print">打印 / PDF</button>
+  </div>
+
+  <div id="diagram-canvas">
+    <div class="diagram-header">
+      <div class="diagram-title">跨职能核心业务泳道流程图（示例模板）</div>
+    </div>
+
+    <table class="swimlane-table" id="swimlane-table">
+      <colgroup>
+        <col class="col-stage" />
+        <col class="col-lane" />
+        <col class="col-lane" />
+        <col class="col-lane" />
+        <col class="col-lane" />
+        <col class="col-lane" />
+      </colgroup>
+      <thead>
+        <tr>
+          <th class="lane-head">阶段</th>
+          <th class="lane-head">管理后台 / 运营</th>
+          <th class="lane-head">工厂 / 供应商端</th>
+          <th class="lane-head">仓库（通道门 / 手持机）</th>
+          <th class="lane-head">仓库（扫描台）</th>
+          <th class="lane-head">外部系统联动</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="stage-cell"><div class="stage-label">基础准备</div></td>
+          <td>
+            <div class="card" id="n-sku">
+              <div class="card-title">维护基础资料与导入 SKU</div>
+              <div class="card-line">公司 / 供应商 / 仓库 · Excel 导入</div>
+              <div class="card-badge badge-blue">WMS 管理后台</div>
+            </div>
+          </td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td>
+            <div class="card" id="n-mqtt">
+              <div class="card-title">同步 SKU 主数据变更</div>
+              <div class="card-line">新增 / 启停 / 删除推送下游 Topic</div>
+              <div class="card-badge badge-slate">Email / MQTT</div>
+            </div>
+          </td>
+        </tr>
+
+        <tr>
+          <td class="stage-cell"><div class="stage-label">备货采购</div></td>
+          <td>
+            <div class="card" id="n-po">
+              <div class="card-title">创建并提交采购单（PO）</div>
+              <div class="card-line">草稿保存 · 提交 · 修改生成 V2+</div>
+              <div class="card-badge badge-blue">WMS 管理后台</div>
+            </div>
+          </td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td>
+            <div class="card" id="n-email">
+              <div class="card-title">自动发送 PO 邮件通知</div>
+              <div class="card-line">通知供应商与收货方邮箱</div>
+              <div class="card-badge badge-slate">Email / MQTT</div>
+            </div>
+          </td>
+        </tr>
+
+        <tr>
+          <td class="stage-cell"><div class="stage-label">贴标发货</div></td>
+          <td class="valign-bottom">
+            <div class="card" id="n-transit">
+              <div class="card-title">在途监控与在途标丢</div>
+              <div class="card-line">In Transit 跟踪 · 未收可标丢失</div>
+              <div class="card-badge badge-blue">WMS 管理后台</div>
+            </div>
+          </td>
+          <td>
+            <div class="cell-stack">
+              <div class="card" id="n-tag">
+                <div class="card-title">标签登记 &amp; 装箱</div>
+                <div class="card-line">EPC 绑定 SKU · 绑定箱码</div>
+                <div class="card-badge badge-amber">桌面扫描台 App</div>
+              </div>
+              <div class="card" id="n-ship">
+                <div class="card-title">关联 PO 确认发货</div>
+                <div class="card-line">生成 Shipment · 标记已发</div>
+                <div class="card-badge badge-teal">手持机 App (PDA)</div>
+              </div>
+            </div>
+          </td>
+          <td></td>
+          <td></td>
+          <td></td>
+        </tr>
+
+        <tr>
+          <td class="stage-cell"><div class="stage-label">到仓入库上架</div></td>
+          <td></td>
+          <td></td>
+          <td>
+            <div class="cell-stack">
+              <div class="card" id="n-gate">
+                <div class="card-title">批量扫描收货入库</div>
+                <div class="card-line">自动匹配 PO / Shipment · 丢失冲回</div>
+                <div class="card-badge badge-red">通道门 App</div>
+              </div>
+              <div class="card" id="n-putaway-pda">
+                <div class="card-title">整箱 / 单件上架</div>
+                <div class="card-line">自动建库位 · 单件自动解绑箱码</div>
+                <div class="card-badge badge-teal">手持机 App (PDA)</div>
+              </div>
+            </div>
+          </td>
+          <td class="valign-bottom">
+            <div class="card" id="n-putaway-desk">
+              <div class="card-title">批量上架 / 库内移库</div>
+              <div class="card-line">Bulk Putaway 批量更新库位</div>
+              <div class="card-badge badge-amber">桌面扫描台 App</div>
+            </div>
+          </td>
+          <td class="valign-top">
+            <div class="card" id="n-sync-in">
+              <div class="card-title">同步入库库存（+N）</div>
+              <div class="card-line">异步增量同步至绑定店铺</div>
+              <div class="card-badge badge-green">Shopify</div>
+            </div>
+          </td>
+        </tr>
+
+        <tr>
+          <td class="stage-cell"><div class="stage-label">出库与调拨</div></td>
+          <td>
+            <div class="card" id="n-out-mon">
+              <div class="card-title">出库明细与调拨监控</div>
+              <div class="card-line">Customer / Warehouse 分页钻取</div>
+              <div class="card-badge badge-blue">WMS 管理后台</div>
+            </div>
+          </td>
+          <td></td>
+          <td></td>
+          <td>
+            <div class="card" id="n-out">
+              <div class="card-title">扫描出库（销售 / 调拨）</div>
+              <div class="card-line">自动解析 SKU · 确认出库</div>
+              <div class="card-badge badge-amber">桌面扫描台 App</div>
+            </div>
+          </td>
+          <td>
+            <div class="card" id="n-sync-out">
+              <div class="card-title">同步调拨扣减（-N）</div>
+              <div class="card-line">仅仓间调拨扣减仓 · 客户出库跳过</div>
+              <div class="card-badge badge-green">Shopify</div>
+            </div>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="diagram-footer">
+      说明：实线为主业务流 / 实时异步事件；虚线为后台触发或循环路径。
+    </div>
+
+    <svg id="connector-layer" xmlns="http://www.w3.org/2000/svg"></svg>
+  </div>
+
+  <script>
+    const DIAGRAM_FILENAME = 'swimlane-diagram';
+
+    const DIAGRAM_CONFIG = {
+      edges: [
+        { from: 'n-sku', to: 'n-mqtt', fromSide: 'right', toSide: 'left', label: 'MQTT 推送', labelOffset: { x: 0, y: -9 } },
+        { from: 'n-po', to: 'n-email', fromSide: 'right', toSide: 'left', label: '邮件通知', labelOffset: { x: 0, y: -9 } },
+        { from: 'n-po', to: 'n-tag', fromSide: 'bottom', toSide: 'top', label: '按 PO 备货贴标', labelOffset: { x: 0, y: -8 } },
+        { from: 'n-tag', to: 'n-ship', fromSide: 'bottom', toSide: 'top', label: '扫码发货', labelOffset: { x: 34, y: 0 } },
+        { from: 'n-ship', to: 'n-transit', fromSide: 'left', toSide: 'right', label: '在途跟踪', labelOffset: { x: 0, y: -9 } },
+        { from: 'n-ship', to: 'n-gate', fromSide: 'right', toSide: 'top', label: '发货到仓', labelOffset: { x: -42, y: -9 } },
+        { from: 'n-gate', to: 'n-sync-in', fromSide: 'right', toSide: 'left', label: '异步增量 +N', labelOffset: { x: 0, y: -9 } },
+        { from: 'n-gate', to: 'n-putaway-pda', fromSide: 'bottom', toSide: 'top', label: '手持上架', labelOffset: { x: -34, y: 0 } },
+        { from: 'n-gate', to: 'n-putaway-desk', fromSide: 'bottom:72', toSide: 'top', bend: 0.45, label: '桌面批量上架', labelOffset: { x: 24, y: -9 } },
+        { from: 'n-putaway-desk', to: 'n-out', fromSide: 'bottom', toSide: 'top', label: '在库待出库', labelOffset: { x: 38, y: 0 } },
+        { from: 'n-out', to: 'n-out-mon', fromSide: 'left', toSide: 'right', label: '出库记录汇总', labelOffset: { x: 0, y: -9 } },
+        { from: 'n-out', to: 'n-sync-out', fromSide: 'right', toSide: 'left', label: '调拨 -N', labelOffset: { x: 0, y: -9 } },
+        {
+          from: 'n-out', to: 'n-gate',
+          fromSide: 'left:25', toSide: 'right:80',
+          type: 'dashed',
+          viaX: { el: 'n-gate', side: 'right', delta: 16 },
+          label: '调拨在途再入库', labelOffset: { x: -48, y: 66 }
+        }
+      ]
+    };
+
+    const SVG_NS = 'http://www.w3.org/2000/svg';
+
+    function createSvgEl(tag, attrs = {}) {
+      const el = document.createElementNS(SVG_NS, tag);
+      for (const [k, v] of Object.entries(attrs)) {
+        if (v !== undefined && v !== null) el.setAttribute(k, String(v));
+      }
+      return el;
+    }
+
+    function escapeXml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function parseAnchor(canvasRect, elId, sideSpec = 'bottom') {
+      const el = document.getElementById(elId);
+      if (!el) return null;
+      const r = el.getBoundingClientRect();
+      const [side, pctStr] = String(sideSpec).split(':');
+      const pct = pctStr !== undefined ? Number(pctStr) / 100 : 0.5;
+      const left = r.left - canvasRect.left;
+      const top = r.top - canvasRect.top;
+      if (side === 'top')    return { x: left + r.width * pct, y: top, side };
+      if (side === 'bottom') return { x: left + r.width * pct, y: top + r.height, side };
+      if (side === 'left')   return { x: left, y: top + r.height * pct, side };
+      if (side === 'right')  return { x: left + r.width, y: top + r.height * pct, side };
+      return { x: left + r.width / 2, y: top + r.height / 2, side: 'center' };
+    }
+
+    function resolveCoord(canvasRect, spec, axis) {
+      if (spec === undefined || spec === null) return null;
+      if (typeof spec === 'number') return spec;
+      const anchor = parseAnchor(canvasRect, spec.el, spec.side || (axis === 'x' ? 'right' : 'bottom'));
+      if (!anchor) return null;
+      return (axis === 'x' ? anchor.x : anchor.y) + (spec.delta || 0);
+    }
+
+    function cleanPoints(pts) {
+      const out = [];
+      for (const p of pts) {
+        if (!out.length || Math.hypot(p.x - out[out.length - 1].x, p.y - out[out.length - 1].y) > 0.5) {
+          out.push(p);
+        }
+      }
+      const simplified = [];
+      for (let i = 0; i < out.length; i++) {
+        if (i === 0 || i === out.length - 1) { simplified.push(out[i]); continue; }
+        const a = simplified[simplified.length - 1], b = out[i], c = out[i + 1];
+        const collinear = (Math.abs(a.x - b.x) < 0.5 && Math.abs(b.x - c.x) < 0.5) ||
+                          (Math.abs(a.y - b.y) < 0.5 && Math.abs(b.y - c.y) < 0.5);
+        if (!collinear) simplified.push(b);
+      }
+      return simplified;
+    }
+
+    function buildRoundedPath(rawPoints, radius = 6) {
+      const pts = cleanPoints(rawPoints);
+      if (pts.length < 2) return '';
+      let d = `M ${pts[0].x.toFixed(1)} ${pts[0].y.toFixed(1)}`;
+      for (let i = 1; i < pts.length - 1; i++) {
+        const prev = pts[i - 1], curr = pts[i], next = pts[i + 1];
+        const d1 = Math.hypot(curr.x - prev.x, curr.y - prev.y);
+        const d2 = Math.hypot(next.x - curr.x, next.y - curr.y);
+        const r = Math.min(radius, d1 / 2, d2 / 2);
+        const p1x = curr.x - ((curr.x - prev.x) / d1) * r;
+        const p1y = curr.y - ((curr.y - prev.y) / d1) * r;
+        const p2x = curr.x + ((next.x - curr.x) / d2) * r;
+        const p2y = curr.y + ((next.y - curr.y) / d2) * r;
+        d += ` L ${p1x.toFixed(1)} ${p1y.toFixed(1)} Q ${curr.x.toFixed(1)} ${curr.y.toFixed(1)} ${p2x.toFixed(1)} ${p2y.toFixed(1)}`;
+      }
+      const last = pts[pts.length - 1];
+      d += ` L ${last.x.toFixed(1)} ${last.y.toFixed(1)}`;
+      return d;
+    }
+
+    function routeOrthogonal(start, end, edge, canvasRect) {
+      const bend = edge.bend ?? 0.5;
+      const viaX = resolveCoord(canvasRect, edge.viaX, 'x');
+      const viaY = resolveCoord(canvasRect, edge.viaY, 'y');
+
+      if (viaX !== null) return [start, { x: viaX, y: start.y }, { x: viaX, y: end.y }, end];
+      if (viaY !== null) return [start, { x: start.x, y: viaY }, { x: end.x, y: viaY }, end];
+
+      const hStart = start.side === 'left' || start.side === 'right';
+      const hEnd = end.side === 'left' || end.side === 'right';
+
+      if (!hStart && !hEnd) {
+        const midY = start.y + (end.y - start.y) * bend;
+        return [start, { x: start.x, y: midY }, { x: end.x, y: midY }, end];
+      }
+      if (hStart && hEnd) {
+        const midX = start.x + (end.x - start.x) * bend;
+        return [start, { x: midX, y: start.y }, { x: midX, y: end.y }, end];
+      }
+      if (hStart && !hEnd) {
+        return [start, { x: end.x, y: start.y }, end];
+      }
+      return [start, { x: start.x, y: end.y }, end];
+    }
+
+    function drawConnectors() {
+      const canvas = document.getElementById('diagram-canvas');
+      const svg = document.getElementById('connector-layer');
+      const rect = canvas.getBoundingClientRect();
+      svg.setAttribute('viewBox', `0 0 ${rect.width} ${rect.height}`);
+      svg.innerHTML = '';
+
+      const defs = createSvgEl('defs');
+      const markerCache = new Map();
+      function getMarkerId(color) {
+        if (markerCache.has(color)) return markerCache.get(color);
+        const id = 'arrow-' + color.replace(/[^a-zA-Z0-9]/g, '');
+        const marker = createSvgEl('marker', {
+          id, viewBox: '0 0 10 10', refX: 8.5, refY: 5,
+          markerWidth: 6.5, markerHeight: 6.5, orient: 'auto-start-reverse'
+        });
+        marker.appendChild(createSvgEl('path', { d: 'M 1 1.5 L 9 5 L 1 8.5 z', fill: color }));
+        defs.appendChild(marker);
+        markerCache.set(color, id);
+        return id;
+      }
+      svg.appendChild(defs);
+
+      const pathGroup = createSvgEl('g', { class: 'connector-paths' });
+      const labelGroup = createSvgEl('g', { class: 'connector-labels' });
+      svg.appendChild(pathGroup);
+      svg.appendChild(labelGroup);
+
+      const fontFamily = getComputedStyle(document.body).fontFamily.replace(/"/g, "'");
+
+      for (const edge of DIAGRAM_CONFIG.edges || []) {
+        const start = parseAnchor(rect, edge.from, edge.fromSide || 'right');
+        const end = parseAnchor(rect, edge.to, edge.toSide || 'left');
+        if (!start || !end) continue;
+
+        const color = edge.color || '#64748B';
+        const markerId = getMarkerId(color);
+        const pts = cleanPoints(routeOrthogonal(start, end, edge, rect));
+        const d = buildRoundedPath(pts, 6);
+
+        pathGroup.appendChild(createSvgEl('path', {
+          d, fill: 'none', stroke: color, 'stroke-width': 1.4,
+          'stroke-dasharray': edge.type === 'dashed' ? '4 4' : null,
+          'marker-end': `url(#${markerId})`
+        }));
+
+        if (edge.label) {
+          let bestIdx = 0, bestLen = -1;
+          for (let i = 0; i < pts.length - 1; i++) {
+            const len = Math.hypot(pts[i + 1].x - pts[i].x, pts[i + 1].y - pts[i].y);
+            if (len > bestLen) { bestLen = len; bestIdx = i; }
+          }
+          const lx = (pts[bestIdx].x + pts[bestIdx + 1].x) / 2 + (edge.labelOffset?.x || 0);
+          const ly = (pts[bestIdx].y + pts[bestIdx + 1].y) / 2 + (edge.labelOffset?.y || 0);
+          const t = createSvgEl('text', {
+            x: lx.toFixed(1), y: ly.toFixed(1),
+            'text-anchor': 'middle', 'dominant-baseline': 'central',
+            fill: '#475569', 'font-size': 11, 'font-weight': 500,
+            'paint-order': 'stroke', stroke: '#FFFFFF', 'stroke-width': 4, 'stroke-linejoin': 'round',
+            'font-family': fontFamily
+          });
+          t.textContent = edge.label;
+          labelGroup.appendChild(t);
+        }
+      }
+    }
+
+    function compilePureSVG() {
+      drawConnectors();
+      const canvas = document.getElementById('diagram-canvas');
+      const base = canvas.getBoundingClientRect();
+      const W = Math.ceil(base.width);
+      const H = Math.ceil(base.height);
+      const fontFamily = getComputedStyle(document.body).fontFamily.replace(/"/g, "'");
+      const parts = [];
+      const defs = [
+        `<filter id="card-shadow" x="-5%" y="-5%" width="110%" height="115%">
+          <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#0F172A" flood-opacity="0.05" />
+        </filter>`
+      ];
+
+      function rel(el) {
+        const r = el.getBoundingClientRect();
+        return { x: r.left - base.left, y: r.top - base.top, w: r.width, h: r.height };
+      }
+
+      function addText(el, anchor = 'middle') {
+        const txt = el.textContent.trim();
+        if (!txt) return;
+        const r = rel(el);
+        const cs = getComputedStyle(el);
+        const padRight = parseFloat(cs.paddingRight) || 0;
+        const tx = anchor === 'end' ? r.x + r.w - padRight : r.x + r.w / 2;
+        const ty = r.y + r.h / 2;
+        parts.push(
+          `<text x="${tx.toFixed(1)}" y="${ty.toFixed(1)}" text-anchor="${anchor}" dominant-baseline="central" ` +
+          `font-family="${escapeXml(fontFamily)}" font-size="${cs.fontSize}" font-weight="${cs.fontWeight}" fill="${cs.color}">${escapeXml(txt)}</text>`
+        );
+      }
+
+      parts.push(`<rect x="0" y="0" width="${W}" height="${H}" fill="#FFFFFF" />`);
+      canvas.querySelectorAll('.diagram-title').forEach(el => addText(el, 'middle'));
+
+      const table = document.getElementById('swimlane-table');
+      const tr = rel(table);
+
+      table.querySelectorAll('tbody tr').forEach((row, rIdx, rows) => {
+        const rr = rel(row);
+        row.querySelectorAll('td').forEach((cell, cIdx) => {
+          const cr = rel(cell);
+          const ccs = getComputedStyle(cell);
+          if (ccs.backgroundColor && ccs.backgroundColor !== 'rgba(0, 0, 0, 0)') {
+            parts.push(`<rect x="${cr.x.toFixed(1)}" y="${cr.y.toFixed(1)}" width="${cr.w.toFixed(1)}" height="${cr.h.toFixed(1)}" fill="${ccs.backgroundColor}" />`);
+          }
+        });
+        const isLast = rIdx === rows.length - 1;
+        parts.push(
+          `<line x1="${tr.x.toFixed(1)}" y1="${(rr.y + rr.h).toFixed(1)}" x2="${(tr.x + tr.w).toFixed(1)}" y2="${(rr.y + rr.h).toFixed(1)}" ` +
+          `stroke="#E2E8F0" stroke-width="1"${isLast ? '' : ' stroke-dasharray="4 4"'} />`
+        );
+      });
+
+      const thead = table.querySelector('thead');
+      if (thead) {
+        const hr = rel(thead);
+        parts.push(`<rect x="${hr.x.toFixed(1)}" y="${hr.y.toFixed(1)}" width="${hr.w.toFixed(1)}" height="${hr.h.toFixed(1)}" fill="#F1F5F9" />`);
+        parts.push(`<line x1="${hr.x.toFixed(1)}" y1="${(hr.y + hr.h).toFixed(1)}" x2="${(hr.x + hr.w).toFixed(1)}" y2="${(hr.y + hr.h).toFixed(1)}" stroke="#E2E8F0" stroke-width="1" />`);
+        thead.querySelectorAll('th').forEach((th, idx, all) => {
+          addText(th, 'middle');
+          if (idx < all.length - 1) {
+            const xr = rel(th);
+            parts.push(`<line x1="${(xr.x + xr.w).toFixed(1)}" y1="${tr.y.toFixed(1)}" x2="${(xr.x + xr.w).toFixed(1)}" y2="${(tr.y + tr.h).toFixed(1)}" stroke="#E2E8F0" stroke-width="1" stroke-dasharray="4 4" />`);
+          }
+        });
+      }
+
+      canvas.querySelectorAll('.stage-label').forEach(el => addText(el, 'middle'));
+
+      canvas.querySelectorAll('.card').forEach(card => {
+        const cr = rel(card);
+        const ccs = getComputedStyle(card);
+        const rx = parseFloat(ccs.borderRadius) || 9;
+        parts.push(
+          `<rect x="${cr.x.toFixed(1)}" y="${cr.y.toFixed(1)}" width="${cr.w.toFixed(1)}" height="${cr.h.toFixed(1)}" rx="${rx}" ` +
+          `fill="${ccs.backgroundColor}" stroke="${ccs.borderTopColor}" stroke-width="${parseFloat(ccs.borderTopWidth) || 1}" filter="url(#card-shadow)" />`
+        );
+        card.querySelectorAll('.card-title, .card-line').forEach(el => addText(el, 'middle'));
+        const badge = card.querySelector('.card-badge');
+        if (badge) {
+          const br = rel(badge);
+          const bcs = getComputedStyle(badge);
+          const brx = parseFloat(bcs.borderRadius) || 5;
+          parts.push(`<rect x="${br.x.toFixed(1)}" y="${br.y.toFixed(1)}" width="${br.w.toFixed(1)}" height="${br.h.toFixed(1)}" rx="${brx}" fill="${bcs.backgroundColor}" />`);
+          addText(badge, 'middle');
+        }
+      });
+
+      canvas.querySelectorAll('.diagram-footer').forEach(el => addText(el, 'end'));
+
+      const connectorLayer = document.getElementById('connector-layer');
+      parts.push(`<g id="exported-connectors">${connectorLayer.innerHTML}</g>`);
+
+      return `<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">\n<defs>${defs.join('\n')}</defs>\n${parts.join('\n')}\n</svg>`;
+    }
+
+    function downloadBlob(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    document.getElementById('btn-export-svg').addEventListener('click', () => {
+      const svgText = compilePureSVG();
+      downloadBlob(new Blob([svgText], { type: 'image/svg+xml;charset=utf-8' }), `${DIAGRAM_FILENAME}.svg`);
+    });
+
+    document.getElementById('btn-export-png').addEventListener('click', () => {
+      const svgText = compilePureSVG();
+      const canvasEl = document.getElementById('diagram-canvas');
+      const { width, height } = canvasEl.getBoundingClientRect();
+      const scale = 2;
+      const svgBlob = new Blob([svgText], { type: 'image/svg+xml;charset=utf-8' });
+      const url = URL.createObjectURL(svgBlob);
+      const img = new Image();
+      img.onload = () => {
+        const out = document.createElement('canvas');
+        out.width = Math.ceil(width * scale);
+        out.height = Math.ceil(height * scale);
+        const ctx = out.getContext('2d');
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(0, 0, out.width, out.height);
+        ctx.scale(scale, scale);
+        ctx.drawImage(img, 0, 0);
+        URL.revokeObjectURL(url);
+        out.toBlob(blob => downloadBlob(blob, `${DIAGRAM_FILENAME}.png`), 'image/png');
+      };
+      img.src = url;
+    });
+
+    document.getElementById('btn-print').addEventListener('click', () => window.print());
+
+    if (new URLSearchParams(window.location.search).get('export') === '1') {
+      document.body.classList.add('export-mode');
+    }
+
+    window.addEventListener('load', () => {
+      drawConnectors();
+      if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(drawConnectors);
+      }
+    });
+    window.addEventListener('resize', drawConnectors);
+  </script>
+</body>
+</html>
